@@ -1,0 +1,514 @@
+param([switch]$LoadOnly)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
+. (Join-Path $PSScriptRoot 'batch.ps1')
+. (Join-Path $PSScriptRoot 'settings.ps1')
+
+$root = Split-Path -Parent $PSScriptRoot
+$settingsPath = Join-Path $root '.cpf-to-ppf-settings.json'
+$worker = Join-Path $root 'src\worker.mjs'
+$node = Join-Path $root 'runtime\node.exe'
+if (-not [IO.File]::Exists($node)) {
+    $node = (Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+}
+if ($node -and ([Diagnostics.FileVersionInfo]::GetVersionInfo($node).ProductMajorPart -lt 24)) {
+    $node = $null
+}
+
+$locales = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'locales.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$themes = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'themes.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$version = (Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw).Trim()
+[xml]$design = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'window.xaml') -Raw -Encoding UTF8
+[xml]$conflictDesign = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'conflict.xaml') -Raw -Encoding UTF8
+$reader = New-Object System.Xml.XmlNodeReader $design
+try { $window = [Windows.Markup.XamlReader]::Load($reader) } finally { $reader.Close() }
+$window.Title += " $version - Made By KuroTan"
+$view = @{}
+foreach ($name in @('Language', 'Theme', 'Sun', 'Moon', 'Files', 'Add', 'Remove', 'ClearList', 'OutputLabel', 'Destination', 'Browse', 'Convert', 'ErrorDetails', 'BatchStatus', 'Progress')) {
+    $view[$name] = $window.FindName($name)
+}
+
+$table = New-Object Data.DataTable
+foreach ($name in @('Name', 'Path', 'Code', 'Status', 'Detail', 'Diagnostic', 'PackTitle', 'OutputName')) {
+    [void]$table.Columns.Add($name, [string])
+}
+foreach ($name in @('Count', 'Warnings')) {
+    [void]$table.Columns.Add($name, [int])
+}
+[void]$table.Columns.Add('IsError', [bool])
+$view.Files.ItemsSource = $table.DefaultView
+$script:locale = $locales[0]
+$script:theme = 'Dark'
+$script:run = $null
+$script:lastBatch = $null
+$timer = New-Object Windows.Threading.DispatcherTimer
+$timer.Interval = [TimeSpan]::FromMilliseconds(100)
+
+function Update-Controls {
+    $idle = $null -eq $script:run
+    $language = $script:locale
+    $view.Add.IsEnabled = $idle
+    $view.Remove.IsEnabled = $idle -and $view.Files.SelectedItems.Count -gt 0
+    $view.ClearList.IsEnabled = $idle -and $table.Rows.Count -gt 0
+    $view.Browse.IsEnabled = $idle
+    if ($idle) {
+        $view.Convert.Content = $language.convert
+        $view.Convert.IsEnabled = $node -and $table.Rows.Count -gt 0 -and [IO.Directory]::Exists($view.Destination.Text)
+        $view.ErrorDetails.Content = $language.errorDetails
+        $view.ErrorDetails.IsEnabled = $view.Files.SelectedItems.Count -eq 1 -and
+            -not [string]::IsNullOrWhiteSpace($view.Files.SelectedItem.Row['Diagnostic'])
+        $buttonBackground = 'Accent'
+        $buttonForeground = 'OnAccent'
+    } else {
+        $view.Convert.Content = $language.cancelBatch
+        $view.Convert.IsEnabled = $script:run.Interruption -notin @('cancel', 'exit')
+        $view.ErrorDetails.Content = $language.skipCurrent
+        $view.ErrorDetails.IsEnabled = $null -ne $script:run.Job -and -not $script:run.Interruption
+        $buttonBackground = 'Danger'
+        $buttonForeground = 'OnDanger'
+    }
+    $view.Convert.SetResourceReference([Windows.Controls.Control]::BackgroundProperty, $buttonBackground)
+    $view.Convert.SetResourceReference([Windows.Controls.Control]::BorderBrushProperty, $buttonBackground)
+    $view.Convert.SetResourceReference([Windows.Controls.Control]::ForegroundProperty, $buttonForeground)
+}
+
+function Save-CurrentSettings {
+    param([switch]$ReportFailure)
+
+    $queuedFiles = @(foreach ($row in $table.Rows) {
+        if ($row['Code'] -eq 'queued') { $row['Path'] }
+    })
+    try {
+        Save-ConverterSettings $settingsPath $view.Destination.Text $queuedFiles
+    } catch {
+        Write-Verbose $_.Exception.Message
+        if ($ReportFailure) {
+            [void][Windows.MessageBox]::Show($window, $script:locale.preferenceError, $window.Title)
+        }
+    }
+}
+
+function Set-DestinationFolder {
+    param([string]$Directory)
+
+    $view.Destination.Text = $Directory
+    Save-CurrentSettings -ReportFailure
+}
+
+function Update-ThemeLabel {
+    $label = if ($script:theme -eq 'Dark') { $script:locale.useLight } else { $script:locale.useDark }
+    $view.Theme.ToolTip = $label
+    [Windows.Automation.AutomationProperties]::SetName($view.Theme, $label)
+}
+
+function Set-Theme {
+    param([ValidateSet('Dark','Light')][string]$Mode)
+
+    $script:theme = $Mode
+    foreach ($color in $themes.$Mode.PSObject.Properties) {
+        $brush = [Windows.Media.SolidColorBrush]::new([Windows.Media.ColorConverter]::ConvertFromString($color.Value))
+        $brush.Freeze()
+        $window.Resources[$color.Name] = $brush
+    }
+    $view.Sun.Visibility = if ($Mode -eq 'Dark') { 'Visible' } else { 'Collapsed' }
+    $view.Moon.Visibility = if ($Mode -eq 'Light') { 'Visible' } else { 'Collapsed' }
+    Update-ThemeLabel
+}
+
+function New-ErrorDetailsWindow {
+    param([Data.DataRow]$Row)
+
+    $dialog = New-Object Windows.Window
+    $dialog.Title = $script:locale.errorDetails
+    $dialog.Width = 580
+    $dialog.Height = 295
+    $dialog.MinWidth = 400
+    $dialog.MinHeight = 225
+    $dialog.ShowInTaskbar = $false
+    $dialog.WindowStartupLocation = 'CenterOwner'
+    $dialog.FlowDirection = $window.Content.FlowDirection
+    $dialog.Background = $window.Resources['Canvas']
+    $dialog.Foreground = $window.Resources['Ink']
+    $dialog.Resources['Focus'] = $window.Resources['Focus']
+    $dialog.FontFamily = $window.FontFamily
+    $dialog.FontSize = $window.FontSize
+    $layout = New-Object Windows.Controls.DockPanel
+    $layout.Margin = [Windows.Thickness]::new(20)
+    $heading = New-Object Windows.Controls.TextBlock
+    $heading.Text = $Row['Name']
+    $heading.FlowDirection = 'LeftToRight'
+    $heading.FontWeight = [Windows.FontWeights]::SemiBold
+    $heading.TextWrapping = 'Wrap'
+    $heading.Margin = [Windows.Thickness]::new(0, 0, 0, 5)
+    [Windows.Controls.DockPanel]::SetDock($heading, 'Top')
+    [void]$layout.Children.Add($heading)
+    $summary = New-Object Windows.Controls.TextBlock
+    $summary.Text = $Row['Detail']
+    $summary.TextWrapping = 'Wrap'
+    $summary.Margin = [Windows.Thickness]::new(0, 0, 0, 12)
+    [Windows.Controls.DockPanel]::SetDock($summary, 'Top')
+    [void]$layout.Children.Add($summary)
+    $close = New-Object Windows.Controls.Button
+    $close.Content = $script:locale.close
+    $close.IsCancel = $true
+    $close.Style = $window.Resources['Action']
+    $close.Background = $window.Resources['Control']
+    $close.Foreground = $window.Resources['Ink']
+    $close.BorderBrush = $window.Resources['Line']
+    $close.HorizontalAlignment = 'Right'
+    $close.Margin = [Windows.Thickness]::new(0, 12, 0, 0)
+    [Windows.Controls.DockPanel]::SetDock($close, 'Bottom')
+    [void]$layout.Children.Add($close)
+    $diagnostic = New-Object Windows.Controls.TextBox
+    $diagnostic.Text = $Row['Diagnostic']
+    [Windows.Automation.AutomationProperties]::SetName($diagnostic, $script:locale.errorDetails)
+    $diagnostic.FlowDirection = 'LeftToRight'
+    $diagnostic.IsReadOnly = $true
+    $diagnostic.TextWrapping = 'Wrap'
+    $diagnostic.VerticalScrollBarVisibility = 'Auto'
+    $diagnostic.Background = $window.Resources['Panel']
+    $diagnostic.Foreground = $window.Resources['Ink']
+    $diagnostic.BorderBrush = $window.Resources['Line']
+    $diagnostic.Padding = [Windows.Thickness]::new(10)
+    [void]$layout.Children.Add($diagnostic)
+    $dialog.Content = $layout
+    return $dialog
+}
+
+function New-OutputConflictWindow {
+    param([string]$Target)
+
+    $reader = New-Object System.Xml.XmlNodeReader $conflictDesign
+    try { $dialog = [Windows.Markup.XamlReader]::Load($reader) } finally { $reader.Close() }
+    foreach ($key in $window.Resources.Keys) { $dialog.Resources[$key] = $window.Resources[$key] }
+    $dialog.Title = $script:locale.conflictTitle
+    $dialog.FlowDirection = $window.Content.FlowDirection
+    $dialog.Language = $window.Content.Language
+    $dialog.Tag = 'skip'
+    $dialog.FindName('Prompt').Text = $script:locale.conflictPrompt
+    $targetLabel = $dialog.FindName('TargetName')
+    $targetLabel.Text = [IO.Path]::GetFileName($Target)
+    $targetLabel.ToolTip = $Target
+    foreach ($choice in @('Overwrite', 'Numbered', 'Skip')) {
+        $button = $dialog.FindName($choice)
+        $button.Content = $script:locale.$choice
+        $button.Tag = $choice.ToLowerInvariant()
+        $button.Add_Click({
+            param($sender)
+            $parent = [Windows.Window]::GetWindow($sender)
+            $parent.Tag = $sender.Tag
+            $parent.Close()
+        })
+    }
+    $dialog.FindName('Overwrite').IsEnabled = [IO.File]::Exists($Target)
+    return $dialog
+}
+
+function Resolve-OutputConflict {
+    param([string]$Target)
+
+    $dialog = New-OutputConflictWindow $Target
+    $dialog.Owner = $window
+    [void]$dialog.ShowDialog()
+    return [string]$dialog.Tag
+}
+
+function Set-RowResult {
+    param([Data.DataRow]$Row, [string]$Code)
+
+    $Row['Code'] = $Code
+    $Row['IsError'] = $Code -in @('read', 'invalidPack', 'write', 'worker')
+    $Row['Detail'] = ''
+    $language = $script:locale
+    if ($Row['IsError']) {
+        $Row['Status'] = $language.failed
+        $Row['Detail'] = $language.$Code
+    } elseif ($Code -in @('converted', 'warning')) {
+        $Row['Status'] = if ($Code -eq 'warning') { $language.warning } else { $language.success }
+        $description = $language.itemSummary -f $Row['PackTitle'], $Row['Count']
+        if ($Code -eq 'warning') { $description += '  ' + ($language.warningDetail -f $Row['Warnings']) }
+        $originalName = [IO.Path]::GetFileNameWithoutExtension($Row['Name']) + '.ppf'
+        if ($Row['OutputName'] -cne $originalName) { $description += '  |  ' + $Row['OutputName'] }
+        $Row['Detail'] = $description
+    } elseif ($Code -eq 'skippedCurrent') {
+        $Row['Status'] = $language.skipped
+    } else {
+        $Row['Status'] = $language.$Code
+        if ($Code -eq 'skipped') { $Row['Detail'] = $language.exists }
+    }
+}
+
+function Update-BatchStatus {
+    $language = $script:locale
+    $view.Progress.Visibility = if ($null -eq $script:run) { 'Collapsed' } else { 'Visible' }
+    $view.BatchStatus.Text = ''
+    if (-not $node) {
+        $view.BatchStatus.Text = $language.noRuntime
+    } elseif ($null -ne $script:run) {
+        $view.Progress.Maximum = $script:run.Rows.Count
+        $view.Progress.Value = $script:run.Index
+        $view.BatchStatus.Text = $language.progress -f ($script:run.Index + 1), $script:run.Rows.Count
+    } elseif ($null -ne $script:lastBatch) {
+        $summary = if ($script:lastBatch.Cancelled) { $language.cancelledSummary } else { $language.finished }
+        $view.BatchStatus.Text = $summary -f $script:lastBatch.Success, $script:lastBatch.Total
+    }
+}
+
+function Set-Language {
+    param([int]$Index)
+
+    if ($Index -lt 0) { return }
+    $script:locale = $locales[$Index]
+    $language = $script:locale
+    $window.Content.FlowDirection = if ($language.id -eq 'ar') { 'RightToLeft' } else { 'LeftToRight' }
+    $window.Content.Language = [Windows.Markup.XmlLanguage]::GetLanguage($language.id)
+    [Windows.Automation.AutomationProperties]::SetName($view.Language, $language.language)
+    $view.Add.Content = $language.add
+    $view.Remove.Content = $language.remove
+    $view.ClearList.Content = $language.clearList
+    $view.OutputLabel.Content = $language.output
+    $view.Browse.Content = $language.browse
+    $view.Files.Columns[0].Header = $language.files
+    $view.Files.Columns[1].Header = $language.status
+    $view.Files.Columns[2].Header = $language.detail
+    foreach ($row in $table.Rows) { Set-RowResult $row $row['Code'] }
+    Update-ThemeLabel
+    Update-BatchStatus
+    Update-Controls
+}
+
+function Add-PackFiles {
+    param([string[]]$Paths, [switch]$Restore)
+
+    $previousCount = $table.Rows.Count
+    foreach ($path in $Paths) {
+        if ([IO.Path]::GetExtension($path) -ine '.cpf' -or $table.Rows.Where({ $_['Path'] -ieq $path }).Count -gt 0) { continue }
+        $row = $table.NewRow()
+        $row['Name'] = [IO.Path]::GetFileName($path)
+        $row['Path'] = $path
+        $row['Diagnostic'] = ''
+        Set-RowResult $row 'queued'
+        $table.Rows.Add($row)
+    }
+    if (-not $Restore -and $table.Rows.Count -ne $previousCount) { Save-CurrentSettings }
+    $script:lastBatch = $null
+    Update-BatchStatus
+    Update-Controls
+}
+
+function Set-PackResult {
+    param($Result)
+
+    $row = $script:run.Rows[$script:run.Index]
+    $code = $Result.Code
+    if ($code -eq 'converted') {
+        $script:run.Success++
+        $row['PackTitle'] = $Result.Summary.title
+        $row['Count'] = $Result.Summary.items
+        $row['Warnings'] = $Result.Summary.warnings
+        $row['OutputName'] = [IO.Path]::GetFileName($Result.Detail)
+        if ($Result.Summary.warnings -gt 0) { $code = 'warning' }
+    } else {
+        $row['Diagnostic'] = $Result.Detail
+    }
+    Set-RowResult $row $code
+    $script:run.Index++
+    Update-Controls
+}
+
+function Request-BatchInterruption {
+    param([ValidateSet('skip','cancel','exit')][string]$Mode)
+
+    $job = $script:run.Job
+    if ($null -ne $job -and -not $script:run.Interruption -and -not $job.Process.HasExited) {
+        try {
+            $job.Process.Kill()
+        } catch {
+            if (-not $job.Process.HasExited) {
+                $reason = $script:locale.waitClose + [Environment]::NewLine + $_.Exception.Message
+                [void][Windows.MessageBox]::Show($window, $reason, $window.Title)
+                return
+            }
+        }
+    }
+    $script:run.Interruption = $Mode
+    Update-Controls
+}
+
+function Finish-Batch {
+    param([bool]$Cancelled)
+
+    $timer.Stop()
+    $script:lastBatch = @{ Success = $script:run.Success; Total = $script:run.Rows.Count; Cancelled = $Cancelled }
+    $script:run = $null
+    Save-CurrentSettings
+    Update-BatchStatus
+    Update-Controls
+}
+
+function Invoke-BatchStep {
+    $job = $script:run.Job
+    if ($null -ne $job -and -not $job.Process.HasExited) { return }
+
+    if ($script:run.Interruption -eq 'exit') {
+        if ($null -ne $job) { Close-PackConversion $job }
+        Finish-Batch $false
+        $window.Close()
+        return
+    }
+    if ($script:run.Interruption -eq 'cancel') {
+        if ($null -ne $job) { Close-PackConversion $job }
+        for ($index = $script:run.Index; $index -lt $script:run.Rows.Count; $index++) {
+            Set-RowResult $script:run.Rows[$index] 'cancelled'
+        }
+        $closeRequested = $script:run.CloseRequested
+        Finish-Batch $true
+        if ($closeRequested) { $window.Close() }
+        return
+    }
+    if ($null -ne $job) {
+        if ($script:run.Interruption -eq 'skip') {
+            Close-PackConversion $job
+            $result = New-ConversionResult 'skippedCurrent'
+        } else {
+            $result = Complete-PackConversion $job ${function:Resolve-OutputConflict}
+        }
+        $script:run.Job = $null
+        $script:run.Interruption = $null
+        Set-PackResult $result
+    }
+    if ($script:run.Index -ge $script:run.Rows.Count) {
+        Finish-Batch $false
+        return
+    }
+    $row = $script:run.Rows[$script:run.Index]
+    Set-RowResult $row 'converting'
+    Save-CurrentSettings
+    Update-BatchStatus
+    $job = Start-PackConversion $node $worker $row['Path'] $script:run.Destination
+    if ($null -ne $job.Result) {
+        Set-PackResult $job.Result
+    } else {
+        $script:run.Job = $job
+        Update-Controls
+    }
+}
+
+function Start-Batch {
+    if (-not $view.Convert.IsEnabled) { return }
+    $script:run = @{
+        Rows = @($table.Select())
+        Destination = $view.Destination.Text
+        Index = 0
+        Success = 0
+        Job = $null
+        Interruption = $null
+        CloseRequested = $false
+    }
+    foreach ($row in $script:run.Rows) {
+        $row['Diagnostic'] = ''
+        Set-RowResult $row 'queued'
+    }
+    Update-Controls
+    Invoke-BatchStep
+    $timer.Start()
+}
+
+$view.Add.Add_Click({
+    $dialog = New-Object Microsoft.Win32.OpenFileDialog
+    $dialog.Title = $script:locale.add
+    $dialog.Filter = $script:locale.chooseFiles + ' (*.cpf)|*.cpf'
+    $dialog.Multiselect = $true
+    $dialog.CheckFileExists = $true
+    if ($dialog.ShowDialog($window)) { Add-PackFiles $dialog.FileNames }
+})
+$view.Remove.Add_Click({
+    foreach ($selected in @($view.Files.SelectedItems)) { $table.Rows.Remove($selected.Row) }
+    Save-CurrentSettings
+    $script:lastBatch = $null
+    Update-BatchStatus
+    Update-Controls
+})
+$view.ClearList.Add_Click({
+    $table.Clear()
+    Save-CurrentSettings
+    $script:lastBatch = $null
+    Update-BatchStatus
+    Update-Controls
+})
+$view.Browse.Add_Click({
+    $dialog = New-Object Windows.Forms.FolderBrowserDialog
+    try {
+        $dialog.Description = $script:locale.chooseOutput
+        $dialog.SelectedPath = $view.Destination.Text
+        if ($dialog.ShowDialog() -eq 'OK') { Set-DestinationFolder $dialog.SelectedPath }
+    } finally { $dialog.Dispose() }
+})
+$view.Destination.Add_TextChanged({ Update-Controls })
+$view.Files.Add_SelectionChanged({ Update-Controls })
+$view.Theme.Add_Click({
+    $nextTheme = if ($script:theme -eq 'Dark') { 'Light' } else { 'Dark' }
+    Set-Theme $nextTheme
+})
+$view.ErrorDetails.Add_Click({
+    if ($null -ne $script:run) {
+        if ($view.ErrorDetails.IsEnabled) { Request-BatchInterruption 'skip' }
+        return
+    }
+    $dialog = New-ErrorDetailsWindow $view.Files.SelectedItem.Row
+    $dialog.Owner = $window
+    [void]$dialog.ShowDialog()
+})
+$view.Files.Add_SizeChanged({
+    param($sender)
+    $available = $sender.ActualWidth - [Windows.SystemParameters]::VerticalScrollBarWidth - 4
+    if ($available -lt 430) { return }
+    $nameWidth = [Math]::Max(110, [Math]::Round($available * 0.31))
+    $statusWidth = [Math]::Max(128, [Math]::Round($available * 0.23))
+    $sender.Columns[0].Width = [Windows.Controls.DataGridLength]::new($nameWidth)
+    $sender.Columns[1].Width = [Windows.Controls.DataGridLength]::new($statusWidth)
+    $sender.Columns[2].Width = [Windows.Controls.DataGridLength]::new($available - $nameWidth - $statusWidth)
+})
+$view.Convert.Add_Click({
+    if ($null -ne $script:run) {
+        if ($view.Convert.IsEnabled) { Request-BatchInterruption 'cancel' }
+    } else {
+        Start-Batch
+    }
+})
+$timer.Add_Tick({
+    # A modal conflict prompt pumps the dispatcher, so pause ticks while publishing a result.
+    $timer.Stop()
+    try { Invoke-BatchStep } finally {
+        if ($null -ne $script:run) { $timer.Start() }
+    }
+})
+$window.Add_Closing({
+    param($sender, $eventArgs)
+    if ($null -ne $script:run) {
+        $eventArgs.Cancel = $true
+        if ($script:run.Interruption -eq 'cancel') {
+            $script:run.CloseRequested = $true
+        } else {
+            Request-BatchInterruption 'exit'
+        }
+    }
+})
+
+foreach ($locale in $locales) { [void]$view.Language.Items.Add($locale.name) }
+$view.Language.Add_SelectionChanged({ Set-Language $view.Language.SelectedIndex })
+$culture = [Globalization.CultureInfo]::CurrentUICulture.Name
+$languageId = switch -Regex ($culture) {
+    '^zh-(?:Hant|TW|HK|MO)(?:-|$)' { 'zh-Hant'; break }
+    '^zh(?:-|$)' { 'zh-Hans'; break }
+    '^pt-BR(?:-|$)' { 'pt-BR'; break }
+    '^pt(?:-|$)' { 'pt-PT'; break }
+    default { ($culture -split '-')[0] }
+}
+$view.Language.SelectedIndex = [Math]::Max(0, [Array]::IndexOf(@($locales.id), $languageId))
+Set-Theme 'Dark'
+$savedSettings = Read-ConverterSettings $settingsPath
+$view.Destination.Text = $savedSettings.Destination
+Add-PackFiles $savedSettings.QueuedFiles -Restore
+if (-not $LoadOnly) { [void]$window.ShowDialog() }

@@ -1,0 +1,42 @@
+{
+  "Dark": {
+    "Canvas": "#151813",
+    "Ink": "#F1F4EC",
+    "Muted": "#B6C0AF",
+    "Panel": "#1A1E19",
+    "Alternate": "#20251F",
+    "Control": "#292F28",
+    "Header": "#272D25",
+    "Line": "#3D493B",
+    "Accent": "#B8F46F",
+    "OnAccent": "#1A290E",
+    "Danger": "#C13540",
+    "OnDanger": "#FFFFFF",
+    "Focus": "#C5FF83",
+    "Success": "#BAF17D",
+    "Warning": "#FFCC79",
+    "Error": "#FFADA2",
+    "Selection": "#36472B",
+    "Hover": "#313C2D"
+  },
+  "Light": {
+    "Canvas": "#F0F2F2",
+    "Ink": "#202829",
+    "Muted": "#4F5A5C",
+    "Panel": "#FAFBFB",
+    "Alternate": "#F1F4F4",
+    "Control": "#F5F7F7",
+    "Header": "#E5E9E9",
+    "Line": "#B7C0C0",
+    "Accent": "#F37036",
+    "OnAccent": "#281C17",
+    "Danger": "#AD2630",
+    "OnDanger": "#FFFFFF",
+    "Focus": "#9E4019",
+    "Success": "#276039",
+    "Warning": "#805006",
+    "Error": "#9A302C",
+    "Selection": "#F7DDD0",
+    "Hover": "#E1E6E6"
+  }
+}
