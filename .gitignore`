@@ -1,0 +1,12 @@
+*.cpf
+*.cpi
+*.ppf
+*.n27
+
+# Partial PPF output from an interrupted conversion
+*.ppf.part
+
+/dist/
+/runtime/
+/.cpf-to-ppf-settings.json
+/.cpf-to-ppf-settings.json.*.tmp
