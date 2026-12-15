@@ -1,6 +1,6 @@
 ﻿# CPF to PPF Converter
 
-An open-source Windows utility for converting Yamaha CPF expansion packs to PPF.
+An open-source utility for converting Yamaha CPF expansion packs to PPF on Windows, macOS, and the web.
 
 This project is open source so musicians and developers can inspect how a CPF becomes a PPF and reproduce the process. The [format notes](docs/format-notes.md) explain how the converter reads protected CPF chunks, rebuilds PPF items, and validates the result. The [conversion entry point](src/convert.mjs) follows the same steps in code.
 
@@ -15,13 +15,49 @@ Extract the portable ZIP and double-click `Start.cmd`. The package uses Windows 
 
 Every successful conversion produces a separate `.ppf` with the input file's base name. When a validated result would use an existing filename, choose **Overwrite**, **Save with a number** or **Skip this file**. Numbered outputs use the first available suffix, such as `My Pack (1).ppf`. A failed conversion leaves any existing output in place, and the remaining files continue. **Clear file list** removes all queue entries while keeping the destination and its files. The app runs offline.
 
+On Windows and macOS, you can also drag CPF files onto the file list from the desktop, file manager, or an archive app that supplies the selected entries through system drag and drop. On macOS, when an archive app such as Bandizip supplies a filename before extraction finishes, the converter waits for the file to appear and its size and timestamps to settle. Removing a queued archive entry also removes its private working copy. Drag a column header divider to adjust the width of **File**, **Status** or **Details**.
+
 The app remembers the last save folder and CPF files still marked **Queued** in the extracted app folder. Reopening the same copy restores the folder and the queued files in order. Closing during conversion stops the active file and keeps the queued files for next time. A fresh extraction starts with a blank save folder and an empty list.
 
 While conversion is running, **Skip file** stops the current file and starts the next one. The red **Cancel** button stops the current file and the rest of the batch. Completed outputs stay in place.
 
-The language selector supports English, German, French, Spanish, Italian, Simplified Chinese, Traditional Chinese, Japanese, Korean, Arabic, Portuguese (Portugal), Portuguese (Brazil), Vietnamese, Indonesian and Russian. Original pack and item names are preserved. Use the sun or moon button to switch between light and dark modes.
+On first launch the app uses the Windows display language if supported, or English otherwise. The app remembers the language you select. Original pack and item names are preserved. Use the sun or moon button to switch between light and dark modes.
 
 The converter validates supported CPF and PPF structures and waveform links. Successful conversion is followed by separate YEM import and target-keyboard compatibility checks. Format observations and sample coverage are recorded in the [format notes](docs/format-notes.md).
+
+## Run on macOS
+
+Extract the Universal ZIP to an APFS volume and open **CPF to PPF Converter.app**. The bundle includes native `x86_64` and `arm64` slices and runs offline. Select **Add CPF files**, choose a **Save folder**, then select **Convert** to write a validated `.ppf` for each successful input. The Mac app stores the last save folder and queued paths in its Application Support folder.
+
+On first launch the app uses the first supported language in your macOS preferred languages, with English as a fallback. It remembers the language you select in the app.
+
+The local build uses an ad-hoc signature for testing.
+
+The HTML in `mac/index.html` is the Electron interface. It runs inside the desktop app, which performs conversion offline through the bundled Node.js engine.
+
+## Use the web converter
+
+Open the repository’s GitHub Pages site once it has been published. Add or drop CPF files, select **Convert**, then use **Download PPF** beside each successful result. The browser runs the shared converter in a Web Worker. CPF contents and PPF results stay on the device. The browser manages the download location.
+
+The web interface supports the same 30 languages listed below. It uses the first supported language from the browser’s preferences and remembers a manual choice.
+
+### Build or publish the web converter
+
+With Node.js 24 and npm installed, run these commands from the repository root.
+
+```sh
+npm ci --prefix web
+npm test --prefix web
+python3 -m http.server --bind 127.0.0.1 --directory web/dist 8080
+```
+
+Open `http://127.0.0.1:8080` to preview the build. To publish, select **Settings → Pages → Source → GitHub Actions** in the repository. In **Actions**, select **Deploy web converter → Run workflow** and choose the updated default branch. The workflow builds the static site and publishes the files in `web/dist`. [GitHub Pages workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+
+## Supported languages
+
+The Windows, macOS, and web apps support English, German, French, Spanish, Italian, Simplified Chinese, Traditional Chinese, Japanese, Korean, Arabic, Portuguese (Portugal), Portuguese (Brazil), Vietnamese, Indonesian, Russian, Turkish, Romanian, Persian, Polish, Greek, Hindi, Ukrainian, Hungarian, Czech, Thai, Dutch, Norwegian Bokmål, Swedish, Serbian, and Bulgarian. Serbian is available in Cyrillic and Latin. Arabic and Persian use a right-to-left layout.
+
+The language selector controls the converter's labels, menus, and messages. System file pickers use the operating system's language for their built-in controls. Technical diagnostics are displayed as emitted by the conversion engine.
 
 ## Test from source
 
@@ -30,6 +66,12 @@ Run these commands from the project folder. The tests generate synthetic packs a
 ```powershell
 node --test test/convert.test.mjs
 powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\test\windows-smoke.ps1
+```
+
+On macOS, run the shared engine and Mac queue tests with Node.js 24.
+
+```sh
+node --test test/convert.test.mjs test/mac-conversions.test.mjs
 ```
 
 ## Build a portable ZIP
@@ -44,9 +86,25 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-portable.ps1 `
 
 The versioned ZIP is written under `dist` by default. Pass `-Output` to choose a different filename. Use the ZIP that matches the target Windows architecture.
 
+## Build a macOS Universal ZIP
+
+Put `electron-v45.7.0-darwin-x64.zip`, `electron-v45.7.0-darwin-arm64.zip` and the matching `SHASUMS256.txt` from the Electron release in `dist/mac-runtime`. Extract the official Node.js 24 headers archive and pass its `include/node` directory to the build. Apple Command Line Tools compile the Universal module for macOS archive drops. The Python build verifies both Electron archive hashes and checks the bundle signature before archiving the app. [Electron v45.7.0 release](https://github.com/electron/electron/releases/tag/v45.7.0) · [Node.js 24.18.0 archive](https://nodejs.org/en/download/archive/v24.18.0)
+
+Run from the project folder on macOS. Use a temporary directory on APFS for bundle assembly, signing and extraction, including when the source lives on NTFS.
+
+```sh
+mac_work=$(mktemp -d /private/tmp/cpf-to-ppf-macos.XXXXXXXX)
+archive="$mac_work/CPF-to-PPF-Converter-$(cat VERSION)-macOS-Universal.zip"
+TMPDIR="$mac_work" python3 build-macos.py --cache dist/mac-runtime \
+  --node-headers '/path/to/node-v24.18.0/include/node' --output "$archive"
+ditto -x -k "$archive" "$mac_work"
+codesign --verify --strict --deep "$mac_work/CPF to PPF Converter.app"
+open "$mac_work/CPF to PPF Converter.app"
+```
+
 ## Versions
 
-See the [Korean release notes](CHANGELOG.md) for versions 1.0.0 through 1.0.5. The earlier 1.1.0 build is recorded as 1.0.1.
+See the [Korean release notes](CHANGELOG.md) for versions 1.0.0 through 1.0.6. The earlier 1.1.0 build is recorded as 1.0.1.
 
 ## License
 

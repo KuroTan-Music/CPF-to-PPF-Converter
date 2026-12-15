@@ -167,11 +167,11 @@
             </DockPanel>
         </Border>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,14">
+        <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,14">
             <Button x:Name="Add" Style="{StaticResource Action}" Margin="0,0,8,0"/>
             <Button x:Name="Remove" Style="{StaticResource Action}" Margin="0,0,8,0"/>
             <Button x:Name="ClearList" Style="{StaticResource Action}"/>
-        </StackPanel>
+        </WrapPanel>
 
         <Grid Grid.Row="2" Margin="0,0,0,14">
             <Grid.ColumnDefinitions>
@@ -194,10 +194,11 @@
         <Border Grid.Row="3" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}"
                     BorderThickness="1" CornerRadius="8" Padding="1">
                 <DataGrid x:Name="Files" AutoGenerateColumns="False" IsReadOnly="True"
+                          AllowDrop="True" CanUserResizeColumns="True" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False"
                           CanUserSortColumns="False" EnableRowVirtualization="True" SelectionMode="Extended"
                           SelectionUnit="FullRow" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                          RowHeight="36" MinRowHeight="36" HorizontalGridLinesBrush="{DynamicResource Line}"
+                          MinRowHeight="36" HorizontalGridLinesBrush="{DynamicResource Line}"
                           Background="{DynamicResource Panel}" RowBackground="{DynamicResource Panel}"
                           AlternatingRowBackground="{DynamicResource Alternate}" Foreground="{DynamicResource Ink}"
                           BorderThickness="0" ColumnHeaderStyle="{StaticResource Header}">

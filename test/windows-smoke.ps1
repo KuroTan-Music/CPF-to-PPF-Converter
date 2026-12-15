@@ -40,6 +40,8 @@ try {
     $preferencesFolder = Join-Path $fixtureDirectory 'preferences'
     [void][IO.Directory]::CreateDirectory($preferencesFolder)
     $settingsPath = Join-Path $preferencesFolder '.cpf-to-ppf-settings.json'
+    $table.Clear()
+    $script:preferredLanguage = ''
     $empty = Read-ConverterSettings $settingsPath
     Assert-Value '' $empty.Destination 'fresh installation starts with a blank folder'
     Assert-Value 0 $empty.QueuedFiles.Count 'fresh installation starts with an empty queue'
@@ -47,6 +49,10 @@ try {
     $legacy = Read-ConverterSettings $settingsPath
     Assert-Value $destination $legacy.Destination 'folder restored from earlier settings'
     Assert-Value 0 $legacy.QueuedFiles.Count 'earlier folder-only settings load an empty queue'
+    Assert-Value '' $legacy.Language 'earlier settings follow the system language'
+    Assert-Value 'ko' (Select-ConverterLanguage @($locales.id) $legacy.Language 'ko-KR') 'Windows display language'
+    Assert-Value 'zh-Hant' (Select-ConverterLanguage @($locales.id) 'unsupported' 'zh-HK') 'invalid saved ID falls back to system'
+    Assert-Value 'en' (Select-ConverterLanguage @($locales.id) '' 'fi-FI') 'unsupported display language falls back to English'
     Add-PackFiles ($inputs.FullName + $inputs[0].FullName)
     Assert-Value 6 $table.Rows.Count 'distinct queued files'
     Assert-Value ($inputs.FullName -join '|') ((Read-ConverterSettings $settingsPath).QueuedFiles -join '|') 'paths saved in queue order without duplicates'
@@ -62,8 +68,9 @@ try {
     Assert-Value 0 $unreadable.QueuedFiles.Count 'malformed preference has no queued files'
     Set-DestinationFolder $destination
 
-    Assert-Value ('CPF to PPF Converter ' + $version + ' - Made By KuroTan') $window.Title 'versioned window title and creator'
-    $expectedLocales = @('en','de','fr','es','it','zh-Hans','zh-Hant','ja','ko','ar','pt-PT','pt-BR','vi','id','ru')
+    Assert-Value ("CPF to PPF Converter $version - " + ($script:locale.credit -f 'KuroTan')) $window.Title 'versioned window title and creator'
+    $expectedLocales = @('en','de','fr','es','it','zh-Hans','zh-Hant','ja','ko','ar','pt-PT','pt-BR','vi','id','ru',
+        'tr','ro','fa','pl','el','hi','uk','hu','cs','th','nl','nb','sv','sr','sr-Latn','bg')
     Assert-Value ($expectedLocales -join ',') ($locales.id -join ',') 'locale IDs'
     $required = $locales[0].PSObject.Properties.Name
     for ($index = 0; $index -lt $locales.Count; $index++) {
@@ -77,10 +84,19 @@ try {
         Assert-Value $translation.queued $table.Rows[0]['Status'] 'localized row'
         Assert-Value $translation.errorDetails $view.ErrorDetails.Content 'localized diagnostics button'
         Assert-Value $translation.useLight $view.Theme.ToolTip 'localized theme tooltip'
-        $direction = if ($translation.id -eq 'ar') { 'RightToLeft' } else { 'LeftToRight' }
+        $direction = if ($translation.id -in @('ar', 'fa')) { 'RightToLeft' } else { 'LeftToRight' }
         Assert-Value $direction $window.Content.FlowDirection 'locale direction'
     }
     $view.Language.SelectedIndex = 8
+    Assert-Value $true $view.Files.CanUserResizeColumns 'file list supports resizing columns'
+    Assert-Value $true $view.Files.AllowDrop 'file list accepts drops'
+    $saved = Read-ConverterSettings $settingsPath
+    Assert-Value 'ko' $saved.Language 'language selector persists the chosen language'
+    Assert-Value 'ko' (Select-ConverterLanguage @($locales.id) $saved.Language 'en-US') 'saved language takes precedence on startup'
+    Set-DestinationFolder $destination
+    $saved = Read-ConverterSettings $settingsPath
+    Assert-Value 'ko' $saved.Language 'saving the folder preserves the updated language'
+    Assert-Value 6 $saved.QueuedFiles.Count 'saving the language preserves the queue'
     $darkBackground = $window.Background.Color.ToString()
     Assert-Value 'Visible' $view.Sun.Visibility 'sun icon in dark mode'
     $view.Theme.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))

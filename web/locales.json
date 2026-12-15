@@ -1,0 +1,250 @@
+{
+  "en": {
+    "privacy": "Your browser converts the files on this device. CPF and PPF files stay on your device.",
+    "drop": "or drop CPF files here",
+    "empty": "No CPF files selected.",
+    "list": "File list",
+    "download": "Download PPF",
+    "cpfOnly": "Select files ending in .cpf."
+  },
+  "de": {
+    "privacy": "Die Umwandlung läuft im Browser auf diesem Gerät. CPF- und PPF-Dateien bleiben auf dem Gerät.",
+    "drop": "oder CPF-Dateien hier ablegen",
+    "empty": "Keine CPF-Dateien ausgewählt.",
+    "list": "Dateiliste",
+    "download": "PPF herunterladen",
+    "cpfOnly": "Wählen Sie Dateien mit der Endung .cpf aus."
+  },
+  "fr": {
+    "privacy": "Votre navigateur convertit les fichiers sur cet appareil. Les fichiers CPF et PPF restent sur votre appareil.",
+    "drop": "ou déposez des fichiers CPF ici",
+    "empty": "Aucun fichier CPF sélectionné.",
+    "list": "Liste des fichiers",
+    "download": "Télécharger le PPF",
+    "cpfOnly": "Sélectionnez des fichiers portant l’extension .cpf."
+  },
+  "es": {
+    "privacy": "Tu navegador convierte los archivos en este dispositivo. Los archivos CPF y PPF permanecen en el dispositivo.",
+    "drop": "o arrastra aquí archivos CPF",
+    "empty": "No se han seleccionado archivos CPF.",
+    "list": "Lista de archivos",
+    "download": "Descargar PPF",
+    "cpfOnly": "Selecciona archivos con la extensión .cpf."
+  },
+  "it": {
+    "privacy": "Il browser converte i file su questo dispositivo. I file CPF e PPF restano sul dispositivo.",
+    "drop": "oppure trascina qui i file CPF",
+    "empty": "Nessun file CPF selezionato.",
+    "list": "Elenco dei file",
+    "download": "Scarica PPF",
+    "cpfOnly": "Seleziona file con estensione .cpf."
+  },
+  "zh-Hans": {
+    "privacy": "浏览器在此设备上完成转换。CPF 和 PPF 文件都保留在此设备上。",
+    "drop": "或将 CPF 文件拖到此处",
+    "empty": "未选择 CPF 文件。",
+    "list": "文件列表",
+    "download": "下载 PPF",
+    "cpfOnly": "请选择扩展名为 .cpf 的文件。"
+  },
+  "zh-Hant": {
+    "privacy": "瀏覽器會在這部裝置上完成轉換。CPF 和 PPF 檔案都會留在這部裝置上。",
+    "drop": "或將 CPF 檔案拖曳到這裡",
+    "empty": "尚未選取 CPF 檔案。",
+    "list": "檔案清單",
+    "download": "下載 PPF",
+    "cpfOnly": "請選取副檔名為 .cpf 的檔案。"
+  },
+  "ja": {
+    "privacy": "ブラウザーがこの端末上で変換します。CPF と PPF のファイルは端末内にとどまります。",
+    "drop": "または CPF ファイルをここにドロップ",
+    "empty": "CPF ファイルが選択されていません。",
+    "list": "ファイル一覧",
+    "download": "PPF をダウンロード",
+    "cpfOnly": "拡張子が .cpf のファイルを選択してください。"
+  },
+  "ko": {
+    "privacy": "이 기기의 브라우저에서 변환합니다. CPF와 PPF 파일은 기기에만 남습니다.",
+    "drop": "또는 여기에 CPF 파일을 놓으세요",
+    "empty": "선택한 CPF 파일이 없습니다.",
+    "list": "파일 목록",
+    "download": "PPF 다운로드",
+    "cpfOnly": "확장자가 .cpf인 파일을 선택하세요."
+  },
+  "ar": {
+    "privacy": "يحوّل المتصفح الملفات على هذا الجهاز. تبقى ملفات CPF وPPF على جهازك.",
+    "drop": "أو أفلت ملفات CPF هنا",
+    "empty": "لم تُحدَّد أي ملفات CPF.",
+    "list": "قائمة الملفات",
+    "download": "تنزيل PPF",
+    "cpfOnly": "اختر ملفات بامتداد ‎.cpf‎."
+  },
+  "pt-PT": {
+    "privacy": "O navegador converte os ficheiros neste dispositivo. Os ficheiros CPF e PPF permanecem no dispositivo.",
+    "drop": "ou largue aqui os ficheiros CPF",
+    "empty": "Nenhum ficheiro CPF selecionado.",
+    "list": "Lista de ficheiros",
+    "download": "Transferir PPF",
+    "cpfOnly": "Selecione ficheiros com a extensão .cpf."
+  },
+  "pt-BR": {
+    "privacy": "O navegador converte os arquivos neste dispositivo. Os arquivos CPF e PPF ficam no dispositivo.",
+    "drop": "ou solte os arquivos CPF aqui",
+    "empty": "Nenhum arquivo CPF selecionado.",
+    "list": "Lista de arquivos",
+    "download": "Baixar PPF",
+    "cpfOnly": "Selecione arquivos com a extensão .cpf."
+  },
+  "vi": {
+    "privacy": "Trình duyệt chuyển đổi tệp trên thiết bị này. Các tệp CPF và PPF vẫn nằm trên thiết bị của bạn.",
+    "drop": "hoặc thả tệp CPF vào đây",
+    "empty": "Chưa chọn tệp CPF nào.",
+    "list": "Danh sách tệp",
+    "download": "Tải xuống PPF",
+    "cpfOnly": "Hãy chọn tệp có phần mở rộng .cpf."
+  },
+  "id": {
+    "privacy": "Peramban mengonversi file di perangkat ini. File CPF dan PPF tetap berada di perangkat Anda.",
+    "drop": "atau letakkan file CPF di sini",
+    "empty": "Belum ada file CPF yang dipilih.",
+    "list": "Daftar file",
+    "download": "Unduh PPF",
+    "cpfOnly": "Pilih file dengan ekstensi .cpf."
+  },
+  "ru": {
+    "privacy": "Браузер преобразует файлы на этом устройстве. Файлы CPF и PPF остаются на устройстве.",
+    "drop": "или перетащите сюда файлы CPF",
+    "empty": "Файлы CPF не выбраны.",
+    "list": "Список файлов",
+    "download": "Скачать PPF",
+    "cpfOnly": "Выберите файлы с расширением .cpf."
+  },
+  "tr": {
+    "privacy": "Tarayıcı dosyaları bu cihazda dönüştürür. CPF ve PPF dosyaları cihazınızda kalır.",
+    "drop": "veya CPF dosyalarını buraya bırakın",
+    "empty": "Hiçbir CPF dosyası seçilmedi.",
+    "list": "Dosya listesi",
+    "download": "PPF indir",
+    "cpfOnly": ".cpf uzantılı dosyaları seçin."
+  },
+  "ro": {
+    "privacy": "Browserul convertește fișierele pe acest dispozitiv. Fișierele CPF și PPF rămân pe dispozitiv.",
+    "drop": "sau trageți aici fișierele CPF",
+    "empty": "Nu ați selectat niciun fișier CPF.",
+    "list": "Lista fișierelor",
+    "download": "Descarcă PPF",
+    "cpfOnly": "Selectați fișiere cu extensia .cpf."
+  },
+  "fa": {
+    "privacy": "مرورگر فایل‌ها را روی همین دستگاه تبدیل می‌کند. فایل‌های CPF و PPF روی دستگاه شما می‌مانند.",
+    "drop": "یا فایل‌های CPF را اینجا رها کنید",
+    "empty": "هیچ فایل CPF انتخاب نشده است.",
+    "list": "فهرست فایل‌ها",
+    "download": "دانلود PPF",
+    "cpfOnly": "فایل‌هایی با پسوند ‎.cpf‎ انتخاب کنید."
+  },
+  "pl": {
+    "privacy": "Przeglądarka konwertuje pliki na tym urządzeniu. Pliki CPF i PPF pozostają na urządzeniu.",
+    "drop": "lub upuść tutaj pliki CPF",
+    "empty": "Nie wybrano plików CPF.",
+    "list": "Lista plików",
+    "download": "Pobierz PPF",
+    "cpfOnly": "Wybierz pliki z rozszerzeniem .cpf."
+  },
+  "el": {
+    "privacy": "Το πρόγραμμα περιήγησης μετατρέπει τα αρχεία σε αυτή τη συσκευή. Τα αρχεία CPF και PPF παραμένουν στη συσκευή σας.",
+    "drop": "ή αποθέστε εδώ τα αρχεία CPF",
+    "empty": "Δεν έχουν επιλεγεί αρχεία CPF.",
+    "list": "Λίστα αρχείων",
+    "download": "Λήψη PPF",
+    "cpfOnly": "Επιλέξτε αρχεία με κατάληξη .cpf."
+  },
+  "hi": {
+    "privacy": "ब्राउज़र इसी डिवाइस पर फ़ाइलें बदलता है। CPF और PPF फ़ाइलें आपके डिवाइस पर ही रहती हैं।",
+    "drop": "या CPF फ़ाइलें यहाँ छोड़ें",
+    "empty": "कोई CPF फ़ाइल नहीं चुनी गई है।",
+    "list": "फ़ाइलों की सूची",
+    "download": "PPF डाउनलोड करें",
+    "cpfOnly": ".cpf एक्सटेंशन वाली फ़ाइलें चुनें।"
+  },
+  "uk": {
+    "privacy": "Браузер перетворює файли на цьому пристрої. Файли CPF і PPF залишаються на пристрої.",
+    "drop": "або перетягніть сюди файли CPF",
+    "empty": "Файли CPF не вибрано.",
+    "list": "Список файлів",
+    "download": "Завантажити PPF",
+    "cpfOnly": "Виберіть файли з розширенням .cpf."
+  },
+  "hu": {
+    "privacy": "A böngésző ezen az eszközön alakítja át a fájlokat. A CPF- és PPF-fájlok az eszközön maradnak.",
+    "drop": "vagy húzza ide a CPF-fájlokat",
+    "empty": "Nincs kiválasztott CPF-fájl.",
+    "list": "Fájllista",
+    "download": "PPF letöltése",
+    "cpfOnly": "Válasszon .cpf kiterjesztésű fájlokat."
+  },
+  "cs": {
+    "privacy": "Prohlížeč převádí soubory na tomto zařízení. Soubory CPF a PPF zůstávají v zařízení.",
+    "drop": "nebo sem přetáhněte soubory CPF",
+    "empty": "Nejsou vybrány žádné soubory CPF.",
+    "list": "Seznam souborů",
+    "download": "Stáhnout PPF",
+    "cpfOnly": "Vyberte soubory s příponou .cpf."
+  },
+  "th": {
+    "privacy": "เบราว์เซอร์จะแปลงไฟล์บนอุปกรณ์นี้ ไฟล์ CPF และ PPF จะอยู่บนอุปกรณ์ของคุณ",
+    "drop": "หรือลากไฟล์ CPF มาวางที่นี่",
+    "empty": "ยังไม่ได้เลือกไฟล์ CPF",
+    "list": "รายการไฟล์",
+    "download": "ดาวน์โหลด PPF",
+    "cpfOnly": "เลือกไฟล์ที่มีนามสกุล .cpf"
+  },
+  "nl": {
+    "privacy": "Je browser zet de bestanden op dit apparaat om. De CPF- en PPF-bestanden blijven op je apparaat.",
+    "drop": "of zet hier CPF-bestanden neer",
+    "empty": "Er zijn geen CPF-bestanden geselecteerd.",
+    "list": "Bestandslijst",
+    "download": "PPF downloaden",
+    "cpfOnly": "Selecteer bestanden met de extensie .cpf."
+  },
+  "nb": {
+    "privacy": "Nettleseren konverterer filene på denne enheten. CPF- og PPF-filene blir på enheten din.",
+    "drop": "eller slipp CPF-filer her",
+    "empty": "Ingen CPF-filer er valgt.",
+    "list": "Filliste",
+    "download": "Last ned PPF",
+    "cpfOnly": "Velg filer med filtypen .cpf."
+  },
+  "sv": {
+    "privacy": "Webbläsaren konverterar filerna på den här enheten. CPF- och PPF-filerna stannar på enheten.",
+    "drop": "eller släpp CPF-filer här",
+    "empty": "Inga CPF-filer har valts.",
+    "list": "Fillista",
+    "download": "Hämta PPF",
+    "cpfOnly": "Välj filer med filändelsen .cpf."
+  },
+  "sr": {
+    "privacy": "Прегледач конвертује датотеке на овом уређају. CPF и PPF датотеке остају на уређају.",
+    "drop": "или превуците CPF датотеке овде",
+    "empty": "Није изабрана ниједна CPF датотека.",
+    "list": "Листа датотека",
+    "download": "Преузми PPF",
+    "cpfOnly": "Изаберите датотеке са наставком .cpf."
+  },
+  "sr-Latn": {
+    "privacy": "Pregledač konvertuje datoteke na ovom uređaju. CPF i PPF datoteke ostaju na uređaju.",
+    "drop": "ili prevucite CPF datoteke ovde",
+    "empty": "Nije izabrana nijedna CPF datoteka.",
+    "list": "Lista datoteka",
+    "download": "Preuzmi PPF",
+    "cpfOnly": "Izaberite datoteke sa nastavkom .cpf."
+  },
+  "bg": {
+    "privacy": "Браузърът преобразува файловете на това устройство. CPF и PPF файловете остават на устройството.",
+    "drop": "или пуснете CPF файлове тук",
+    "empty": "Няма избрани CPF файлове.",
+    "list": "Списък с файлове",
+    "download": "Изтегляне на PPF",
+    "cpfOnly": "Изберете файлове с разширение .cpf."
+  }
+}

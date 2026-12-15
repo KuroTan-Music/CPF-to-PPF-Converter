@@ -8,6 +8,32 @@ const itemIdPattern = /^(?:\{[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\}|[0-9a
 const midiTypes = new Set(['prs', 'sty', 'mid', 'scp', 'sst', 'pad', 'aus']);
 const waveElement = /<(waveFile|waveFilePath)>([^<]*)<\/\1>/g;
 const entities = new Map([['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"]]);
+const legacyWaveMetadata = new Set(['MARK', 'INST', 'COMT']);
+
+function isCompleteLegacyWave(payload, declaredSize) {
+  // Older COMM/SSND waveforms can overstate the outer FORM extent by a few bytes.
+  if (![2, 4, 6].includes(declaredSize - payload.length) || payload.length < 38 ||
+      payload.toString('latin1', 12, 16) !== 'COMM' || payload.readUInt32BE(16) !== 18 ||
+      payload.readUInt16BE(20) !== 1 || payload.readUInt16BE(26) !== 16) return false;
+
+  const frames = payload.readUInt32BE(22);
+  const seen = new Set();
+  for (let offset = 38; offset + 8 <= payload.length;) {
+    const tag = payload.toString('latin1', offset, offset + 4);
+    const size = payload.readUInt32BE(offset + 4);
+    const start = offset + 8;
+    const next = start + size + (size % 2);
+    if (next > payload.length) return false;
+    if (tag === 'SSND') {
+      return next === payload.length && frames > 0 && size === 8 + frames * 2 &&
+        payload.readUInt32BE(start) === 0 && payload.readUInt32BE(start + 4) === 0;
+    }
+    if (!legacyWaveMetadata.has(tag) || seen.has(tag) || (tag === 'INST' && size !== 20)) return false;
+    seen.add(tag);
+    offset = next;
+  }
+  return false;
+}
 
 function readWavePath(text) {
   return text.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (entity, key) => {
@@ -61,7 +87,8 @@ export function validatePpf(bytes) {
     if (type === 'apcp') {
       assert.ok(payload.length >= 12 && payload.toString('latin1', 0, 4) === 'FORM' &&
         payload.toString('latin1', 8, 12) === 'YTWV', 'Invalid PPF wave payload');
-      if (payload.readUInt32BE(4) + 8 !== payload.length) waveSizeWarnings++;
+      const declaredSize = payload.readUInt32BE(4) + 8;
+      if (declaredSize !== payload.length && !isCompleteLegacyWave(payload, declaredSize)) waveSizeWarnings++;
       const key = name + '.APCp';
       assert.ok(!waves.has(key), 'Duplicate PPF waveform name');
       waves.add(key);

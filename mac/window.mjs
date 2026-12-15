@@ -1,0 +1,238 @@
+const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
+const api = window.converter;
+const setup = await api.bootstrap();
+let state = setup.state;
+let strings = setup.locales.find(entry => entry.id === setup.locale);
+let theme = 'Dark';
+let dropFailed = false;
+let lastTable;
+const selected = new Set();
+const errors = new Set(['read', 'invalidPack', 'write', 'worker']);
+
+function format(message, ...values) {
+  return message.replace(/\{(\d+)\}/g, (_, index) => values[index] ?? '');
+}
+
+function describe(row) {
+  if (errors.has(row.code)) return strings[row.code];
+  if (row.code === 'skipped') return strings.exists;
+  if (row.code === 'converted' || row.code === 'warning') {
+    const summary = [format(strings.itemSummary, row.title, row.items)];
+    if (row.code === 'warning') summary.push(format(strings.warningDetail, row.warnings));
+    if (row.outputName !== row.name.slice(0, -4) + '.ppf') summary.push(row.outputName);
+    return summary.join(' · ');
+  }
+  return '';
+}
+
+function translateStatus(row) {
+  if (errors.has(row.code)) return strings.failed;
+  if (row.code === 'converted') return strings.success;
+  if (row.code === 'skippedCurrent') return strings.skipped;
+  return strings[row.code];
+}
+
+function selectionChanged() {
+  ui.remove.disabled = !!state.run || selected.size === 0;
+  ui.details.disabled = state.run
+    ? !state.run.canSkip
+    : selected.size !== 1 || !state.rows.find(row => selected.has(row.path))?.diagnostic;
+}
+
+function render() {
+  const active = state.run;
+  const live = new Set(state.rows.map(row => row.path));
+  for (const path of selected) if (!live.has(path)) selected.delete(path);
+  ui.add.disabled = !!active;
+  ui.clear.disabled = !!active || !state.rows.length;
+  ui.browse.disabled = !!active;
+  ui.convert.disabled = active ? !active.canCancel : state.importing || !state.destination || !state.rows.length;
+  ui.convert.textContent = active ? strings.cancelBatch : strings.convert;
+  ui.convert.className = active ? 'danger' : 'primary';
+  ui.details.textContent = active ? strings.skipCurrent : strings.errorDetails;
+  ui.folder.value = state.destination;
+  ui.folder.title = state.destination;
+  const batch = state.lastBatch;
+  ui['batch-status'].textContent = active
+    ? format(strings.progress, active.index + 1, active.total)
+    : [state.importing ? strings.importing : batch && format(batch.cancelled ? strings.cancelledSummary : strings.finished, batch.success, batch.total),
+      state.settingsError && strings.preferenceError, dropFailed && strings.read].filter(Boolean).join(' · ');
+  ui.progress.hidden = !active;
+  if (active) {
+    ui.progress.max = active.total;
+    ui.progress.value = active.index;
+    ui.progress.setAttribute('aria-label', ui['batch-status'].textContent);
+  }
+  const columns = state.rows.map(({ path, name, code, title, items, warnings, outputName }) =>
+    [path, name, code, title, items, warnings, outputName]);
+  const tableState = JSON.stringify([strings.id, !!active, columns]);
+  if (tableState === lastTable) {
+    selectionChanged();
+    return;
+  }
+  lastTable = tableState;
+  const rows = document.createDocumentFragment();
+  for (const row of state.rows) {
+    const tr = document.createElement('tr');
+    tr.classList.toggle('selected', selected.has(row.path));
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = selected.has(row.path);
+    checkbox.disabled = !!active;
+    checkbox.setAttribute('aria-label', row.name);
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) selected.add(row.path);
+      else selected.delete(row.path);
+      tr.classList.toggle('selected', checkbox.checked);
+      selectionChanged();
+    });
+    tr.insertCell().append(checkbox);
+    const filename = tr.insertCell();
+    filename.dir = 'auto';
+    filename.textContent = row.name;
+    filename.title = row.path;
+    const status = tr.insertCell();
+    status.textContent = translateStatus(row);
+    status.title = status.textContent;
+    status.className = 'status ' + (errors.has(row.code) ? 'error' : row.code === 'converted' ? 'success' : row.code);
+    const detail = tr.insertCell();
+    detail.textContent = describe(row);
+    detail.title = detail.textContent;
+    rows.append(tr);
+  }
+  ui.files.replaceChildren(rows);
+  selectionChanged();
+}
+
+function applyTheme() {
+  for (const [name, color] of Object.entries(setup.themes[theme])) {
+    document.documentElement.style.setProperty('--' + name, color);
+  }
+  document.documentElement.style.colorScheme = theme.toLowerCase();
+  const label = theme === 'Dark' ? strings.useLight : strings.useDark;
+  ui.theme.title = label;
+  ui.theme.setAttribute('aria-label', label);
+  ui['theme-icon'].textContent = theme === 'Dark' ? '☼' : '☾';
+}
+
+function applyLanguage() {
+  document.documentElement.lang = strings.id;
+  document.documentElement.dir = ['ar', 'fa'].includes(strings.id) ? 'rtl' : 'ltr';
+  ui.language.setAttribute('aria-label', strings.language);
+  ui.add.textContent = strings.add;
+  ui.remove.textContent = strings.remove;
+  ui.clear.textContent = strings.clearList;
+  ui.browse.textContent = strings.browse;
+  ui['folder-label'].textContent = strings.output;
+  ui['file-heading'].textContent = strings.files;
+  ui['status-heading'].textContent = strings.status;
+  ui['detail-heading'].textContent = strings.detail;
+  ui['diagnostic-title'].textContent = strings.errorDetails;
+  ui['close-diagnostic'].textContent = strings.close;
+  applyTheme();
+  render();
+}
+
+for (const entry of setup.locales) {
+  const option = document.createElement('option');
+  option.value = entry.id;
+  option.textContent = entry.name;
+  ui.language.append(option);
+}
+ui.language.value = strings.id;
+ui.language.addEventListener('change', () => {
+  strings = setup.locales.find(entry => entry.id === ui.language.value);
+  void api.language(strings.id);
+  applyLanguage();
+});
+ui.theme.addEventListener('click', () => {
+  theme = theme === 'Dark' ? 'Light' : 'Dark';
+  applyTheme();
+});
+ui.add.addEventListener('click', () => api.add());
+ui.browse.addEventListener('click', () => api.browse());
+ui.remove.addEventListener('click', () => api.remove([...selected]));
+ui.clear.addEventListener('click', () => api.clear());
+ui.convert.addEventListener('click', () => state.run ? api.cancel() : api.start());
+ui.details.addEventListener('click', () => {
+  if (state.run) return api.skip();
+  const row = state.rows.find(entry => selected.has(entry.path));
+  if (!row?.diagnostic) return;
+  ui['diagnostic-name'].textContent = row.name;
+  ui['diagnostic-summary'].textContent = describe(row);
+  ui['diagnostic-text'].textContent = row.diagnostic;
+  ui.diagnostic.showModal();
+});
+
+const fileList = ui['file-table'].parentElement;
+function describeDropRegion() {
+  const { x, y, width, height } = fileList.getBoundingClientRect();
+  void api.dropRegion(x, y, width, height);
+}
+new ResizeObserver(describeDropRegion).observe(fileList);
+api.onDropResult(success => { dropFailed = !success; render(); });
+document.addEventListener('dragover', event => event.preventDefault());
+document.addEventListener('drop', event => event.preventDefault());
+fileList.addEventListener('dragover', event => {
+  if (!event.dataTransfer.types.includes('Files')) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = state.run ? 'none' : 'copy';
+  fileList.classList.toggle('drag-over', !state.run);
+});
+fileList.addEventListener('dragleave', event => {
+  if (!fileList.contains(event.relatedTarget)) fileList.classList.remove('drag-over');
+});
+fileList.addEventListener('drop', async event => {
+  event.preventDefault();
+  fileList.classList.remove('drag-over');
+  if (state.run) return;
+  const files = [...event.dataTransfer.files].filter(file => /\.cpf$/i.test(file.name));
+  if (files.length === 0) return;
+  try {
+    dropFailed = !(await api.drop(files));
+  } catch {
+    dropFailed = true;
+  }
+  render();
+});
+
+const table = ui['file-table'];
+const columns = [...table.querySelectorAll('col')];
+const headers = [...table.querySelectorAll('th')];
+const minimums = [110, 128, 160];
+function resizeColumn(index, width) {
+  const widths = headers.map(header => header.getBoundingClientRect().width);
+  widths[index] = Math.max(minimums[index - 1], width);
+  widths.forEach((value, number) => { columns[number].style.width = value + 'px'; });
+  table.style.width = widths.reduce((total, value) => total + value, 0) + 'px';
+}
+
+for (const [number, grip] of [...table.querySelectorAll('.column-grip')].entries()) {
+  const index = number + 1;
+  let drag;
+  grip.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    grip.setPointerCapture(event.pointerId);
+    drag = { x: event.clientX, width: headers[index].getBoundingClientRect().width };
+  });
+  grip.addEventListener('pointermove', event => {
+    if (!drag) return;
+    const delta = event.clientX - drag.x;
+    resizeColumn(index, drag.width + (document.dir === 'rtl' ? -delta : delta));
+  });
+  grip.addEventListener('lostpointercapture', () => { drag = undefined; });
+  grip.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const increase = event.key === (document.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
+    resizeColumn(index, headers[index].getBoundingClientRect().width + (increase ? 20 : -20));
+  });
+}
+api.onChange(next => {
+  const runChanged = !!state.run !== !!next.run;
+  state = next;
+  render();
+  if (runChanged) describeDropRegion();
+});
+applyLanguage();

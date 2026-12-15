@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>CPF to PPF Converter</title>
+  <link rel="stylesheet" href="./window.css">
+  <script type="module" src="./window.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 dir="ltr">CPF to PPF Converter</h1>
+      <div class="preferences">
+        <button type="button" id="theme"><span id="theme-icon" aria-hidden="true"></span></button>
+        <select id="language"></select>
+      </div>
+    </header>
+    <div class="actions">
+      <button type="button" id="add"></button>
+      <button type="button" id="remove" disabled></button>
+      <button type="button" id="clear" disabled></button>
+    </div>
+    <div class="destination">
+      <label for="folder" id="folder-label"></label>
+      <input id="folder" dir="ltr" readonly>
+      <button type="button" id="browse"></button>
+    </div>
+    <div class="file-list">
+      <table id="file-table">
+        <colgroup><col class="select-column"><col class="file-column"><col class="status-column"><col></colgroup>
+        <thead><tr>
+          <th scope="col"></th>
+          <th scope="col"><span id="file-heading"></span><span class="column-grip" role="separator" tabindex="0" aria-orientation="vertical" aria-labelledby="file-heading"></span></th>
+          <th scope="col"><span id="status-heading"></span><span class="column-grip" role="separator" tabindex="0" aria-orientation="vertical" aria-labelledby="status-heading"></span></th>
+          <th scope="col"><span id="detail-heading"></span><span class="column-grip" role="separator" tabindex="0" aria-orientation="vertical" aria-labelledby="detail-heading"></span></th>
+        </tr></thead>
+        <tbody id="files"></tbody>
+      </table>
+    </div>
+    <footer>
+      <div class="batch">
+        <div id="batch-status" role="status" aria-live="polite"></div>
+        <progress id="progress" hidden></progress>
+      </div>
+      <button type="button" id="details" disabled></button>
+      <button type="button" id="convert" class="primary" disabled></button>
+    </footer>
+  </main>
+  <dialog id="diagnostic">
+    <form method="dialog">
+      <h2 id="diagnostic-title"></h2>
+      <p id="diagnostic-name" dir="auto"></p>
+      <p id="diagnostic-summary"></p>
+      <pre id="diagnostic-text" dir="ltr" tabindex="0"></pre>
+      <button id="close-diagnostic"></button>
+    </form>
+  </dialog>
+</body>
+</html>

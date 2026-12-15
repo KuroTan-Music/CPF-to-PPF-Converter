@@ -1,10 +1,11 @@
 function Read-ConverterSettings {
     param([string]$Path)
 
-    $settings = [pscustomobject]@{ Destination = ''; QueuedFiles = @() }
+    $settings = [pscustomobject]@{ Destination = ''; QueuedFiles = @(); Language = '' }
     if ([IO.File]::Exists($Path)) {
         try {
             $stored = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($Path)) -ErrorAction Stop
+            if ($stored.language -is [string]) { $settings.Language = $stored.language }
             $destination = $stored.destination
             $invalidChars = [IO.Path]::GetInvalidPathChars()
             if ($destination -is [string] -and $destination.IndexOfAny($invalidChars) -eq -1 -and
@@ -23,11 +24,13 @@ function Read-ConverterSettings {
 }
 
 function Save-ConverterSettings {
-    param([string]$Path, [string]$Directory, [string[]]$QueuedFiles)
+    param([string]$Path, [string]$Directory, [string[]]$QueuedFiles, [string]$Language)
 
     $temporary = $Path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
     try {
-        $json = ConvertTo-Json -Compress -InputObject @{ destination = $Directory; queuedFiles = @($QueuedFiles) }
+        $settings = @{ destination = $Directory; queuedFiles = @($QueuedFiles) }
+        if ($Language) { $settings.language = $Language }
+        $json = ConvertTo-Json -Compress -InputObject $settings
         [IO.File]::WriteAllText($temporary, $json)
         try {
             [IO.File]::Move($temporary, $Path)
@@ -38,4 +41,21 @@ function Save-ConverterSettings {
     } finally {
         [IO.File]::Delete($temporary)
     }
+}
+
+function Select-ConverterLanguage {
+    param([string[]]$Supported, [string]$Saved, [string]$System)
+
+    if ($Saved -cin $Supported) { return $Saved }
+    $id = switch -Regex ($System) {
+        '^zh-(?:Hant|TW|HK|MO)(?:-|$)' { 'zh-Hant'; break }
+        '^zh(?:-|$)' { 'zh-Hans'; break }
+        '^pt-BR(?:-|$)' { 'pt-BR'; break }
+        '^pt(?:-|$)' { 'pt-PT'; break }
+        '^(?:no|nn)(?:-|$)' { 'nb'; break }
+        '^sr-Latn(?:-|$)' { 'sr-Latn'; break }
+        default { ($System -split '-')[0].ToLowerInvariant() }
+    }
+    if ($id -cin $Supported) { return $id }
+    return $Supported[0]
 }

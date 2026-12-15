@@ -1,0 +1,16 @@
+*.[cC][pP][fF]
+*.[cC][pP][iI]
+*.[pP][pP][fF]
+*.[nN]27
+
+# Partial PPF output from an interrupted conversion
+*.[pP][pP][fF].[pP][aA][rR][tT]
+
+/dist/
+/runtime/
+/.cpf-to-ppf-settings.json
+/.cpf-to-ppf-settings.json.*.tmp
+/.cpf-to-ppf-imports/
+
+/web/node_modules/
+/web/dist/

@@ -114,3 +114,33 @@ test('Still rejects unknown types and corrupted uppercase MIDI and registration 
     assert.throws(() => convertCpf(bytes), error);
   }
 });
+test('Accepts complete legacy mono waves with an overstated FORM extent', () => {
+  const wave = Buffer.alloc(62);
+  wave.write('FORM');
+  wave.write('YTWVCOMM', 8);
+  wave.writeUInt32BE(18, 16);
+  wave.writeUInt16BE(1, 20);
+  wave.writeUInt32BE(4, 22);
+  wave.writeUInt16BE(16, 26);
+  wave.write('SSND', 38);
+  wave.writeUInt32BE(16, 42);
+
+  for (const excess of [2, 4, 6, 8]) {
+    wave.writeUInt32BE(wave.length - 8 + excess, 4);
+    const { bytes } = syntheticCpf('Legacy wave', '123.APCp', { extraItems: [{
+      id: Buffer.from('{ad012345-0000-0000-0000-000000000003}'),
+      title: Buffer.from('Legacy wave'), type: 'APCp', contents: wave,
+    }] });
+    const { ppf, summary } = convertCpf(bytes);
+    assert.equal(summary.waveSizeWarnings, excess === 8 ? 1 : 0);
+    assert.ok(ppf.includes(wave), 'preserves original waveform bytes');
+  }
+
+  wave.writeUInt32BE(wave.length - 8 + 4, 4);
+  wave.writeUInt32BE(6, 22);
+  const { bytes } = syntheticCpf('Short wave', '123.APCp', { extraItems: [{
+    id: Buffer.from('{ad012345-0000-0000-0000-000000000003}'),
+    title: Buffer.from('Short wave'), type: 'APCp', contents: wave,
+  }] });
+  assert.equal(convertCpf(bytes).summary.waveSizeWarnings, 1);
+});

@@ -1,0 +1,132 @@
+:root {
+  color-scheme: dark;
+  --Canvas: #151813;
+  --Ink: #f1f4ec;
+  --Muted: #b6c0af;
+  --Panel: #1a1e19;
+  --Alternate: #20251f;
+  --Control: #292f28;
+  --Header: #272d25;
+  --Line: #3d493b;
+  --Accent: #b8f46f;
+  --OnAccent: #1a290e;
+  --Danger: #c13540;
+  --OnDanger: #fff;
+  --Focus: #c5ff83;
+  --Success: #baf17d;
+  --Warning: #ffcc79;
+  --Error: #ffada2;
+  --Selection: #36472b;
+  --Hover: #313c2d;
+  font: 14px Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+:root:lang(hi) { font-family: 'Kohinoor Devanagari', 'Devanagari Sangam MN', sans-serif; }
+:root:lang(th) { font-family: Thonburi, 'Noto Sans Thai', sans-serif; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--Canvas);
+  color: var(--Ink);
+}
+main {
+  height: 100dvh;
+  min-height: 430px;
+  padding: 22px 24px 18px;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  gap: 14px;
+}
+header, footer, .preferences, .actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-block-end: 2px solid var(--Accent);
+  padding-block-end: 14px;
+  margin-block-end: 2px;
+}
+h1 { margin: 0; font-size: 25px; font-weight: 650; letter-spacing: -.025em; }
+button, select, input {
+  font: inherit;
+  color: var(--Ink);
+  background: var(--Control);
+  border: 1px solid var(--Line);
+  border-radius: 6px;
+  min-height: 37px;
+  padding: 7px 13px;
+}
+button { cursor: pointer; font-weight: 590; }
+.actions { flex-wrap: wrap; }
+button:hover:not(:disabled), select:hover { background: var(--Hover); }
+button:disabled { opacity: .46; cursor: default; }
+:focus-visible { outline: 2px solid var(--Focus); outline-offset: 2px; }
+#theme { width: 38px; padding: 0; font-size: 20px; }
+#language { min-width: 158px; }
+.destination { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; }
+.destination label { grid-column: 1 / -1; color: var(--Muted); font-weight: 600; }
+.destination input { width: 100%; background: var(--Panel); text-align: start; }
+.file-list { overflow: auto; border: 1px solid var(--Line); border-radius: 8px; background: var(--Panel); }
+.file-list.drag-over { outline: 2px solid var(--Accent); outline-offset: -2px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; text-align: start; }
+.select-column { width: 36px; }
+.file-column { width: 31%; }
+.status-column { width: 24%; }
+th, td {
+  text-align: start;
+  border-block-end: 1px solid var(--Line);
+  padding: 9px 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+th { position: sticky; top: 0; background: var(--Header); z-index: 1; font-weight: 650; }
+.column-grip {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 9px;
+  border-inline-end: 1px solid var(--Line);
+  cursor: col-resize;
+  touch-action: none;
+}
+.column-grip:hover, .column-grip:focus-visible { border-inline-end: 2px solid var(--Accent); }
+td { height: 37px; }
+td:first-child { padding: 0 6px 0 8px; text-align: center; }
+td input[type='checkbox'] { min-height: 0; margin: 0; accent-color: var(--Accent); }
+tbody tr:nth-child(even) { background: var(--Alternate); }
+tbody tr.selected { background: var(--Selection); }
+.status { font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+.status.success { color: var(--Success); }
+.status.warning { color: var(--Warning); }
+.status.error { color: var(--Error); }
+.batch { flex: 1; color: var(--Muted); align-self: center; }
+progress { display: block; width: 100%; height: 5px; margin-block-start: 5px; accent-color: var(--Accent); }
+progress[hidden] { display: none; }
+#convert { min-width: 106px; }
+button.primary, button.primary:hover:not(:disabled) { color: var(--OnAccent); background: var(--Accent); border-color: var(--Accent); }
+button.danger, button.danger:hover:not(:disabled) { color: var(--OnDanger); background: var(--Danger); border-color: var(--Danger); }
+dialog {
+  width: min(540px, calc(100vw - 40px));
+  color: var(--Ink);
+  background: var(--Canvas);
+  border: 1px solid var(--Line);
+  border-radius: 9px;
+  padding: 20px;
+}
+dialog::backdrop { background: #0007; }
+dialog h2 { margin-block-start: 0; font-size: 18px; }
+dialog p { overflow-wrap: anywhere; }
+dialog pre {
+  padding: 11px;
+  background: var(--Panel);
+  border: 1px solid var(--Line);
+  border-radius: 5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 30vh;
+  overflow: auto;
+}
+dialog button { display: block; margin-inline-start: auto; }

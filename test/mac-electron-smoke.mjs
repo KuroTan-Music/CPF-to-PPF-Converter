@@ -1,0 +1,163 @@
+import assert from 'node:assert/strict';
+import { app, dialog, Menu } from 'electron';
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
+import { syntheticCpf } from './synthetic-cpf.mjs';
+import { validatePpf } from '../src/ppf.mjs';
+import { launch } from '../mac/main.mjs';
+
+const scratch = await mkdtemp(join(tmpdir(), 'cpf-electron-smoke-'));
+const destination = join(scratch, 'output');
+const userData = join(scratch, 'preferences');
+await mkdir(destination);
+await mkdir(userData);
+app.setPath('userData', userData);
+
+async function until(check) {
+  for (let i = 0; i < 200; i++) {
+    if (await check()) return;
+    await wait(50);
+  }
+  throw new Error('Timed out waiting for the Electron app.');
+}
+
+let window;
+async function smoke() {
+  const failed = join(scratch, '01-invalid.cpf');
+  const good = join(scratch, '02-numbered.cpf');
+  await writeFile(failed, syntheticCpf('Missing wave', '404.APCp').bytes);
+  await writeFile(good, syntheticCpf('테스트 Pack12').bytes);
+  await writeFile(join(destination, '02-numbered.ppf'), 'existing file');
+  const choices = [];
+  dialog.showOpenDialog = async (_window, options) => ({
+    canceled: false, filePaths: options.properties.includes('openDirectory') ? [destination] : [failed, good],
+  });
+  dialog.showMessageBox = async (_window, options) => {
+    choices.push(options);
+    return { response: 1 };
+  };
+
+  const addon = process.argv.find(arg => arg.startsWith('--file-promises='))?.slice('--file-promises='.length);
+  const captureDir = process.argv.find(arg => arg.startsWith('--language-captures='))?.slice('--language-captures='.length);
+  const locales = JSON.parse(await readFile(new URL('../app/locales.json', import.meta.url), 'utf8'));
+  const menus = JSON.parse(await readFile(new URL('../mac/menu-labels.json', import.meta.url), 'utf8'));
+  await writeFile(join(userData, 'preferences.json'), JSON.stringify({ language: 'sr-Latn' }));
+  window = await launch({ show: false, filePromisesAddon: addon });
+  const evaluate = script => window.webContents.executeJavaScript(script);
+  await until(() => evaluate('document.querySelectorAll("#language option").length === 31'));
+  assert.equal(await evaluate('document.querySelector("#language").value'), 'sr-Latn');
+  assert.match(window.getTitle(), /^CPF to PPF Converter \d+\.\d+\.\d+ - Autor: KuroTan$/);
+  window.setSize(720, 475);
+  for (const locale of locales) {
+    await evaluate(`{
+      const picker = document.querySelector('#language');
+      picker.value = ${JSON.stringify(locale.id)};
+      picker.dispatchEvent(new Event('change'));
+    }`);
+    await until(() => Menu.getApplicationMenu().items[1].label === menus[locale.id].edit);
+    assert.equal(await evaluate('document.documentElement.lang'), locale.id);
+    assert.equal(await evaluate('document.documentElement.dir'), ['ar', 'fa'].includes(locale.id) ? 'rtl' : 'ltr');
+    assert.equal(await evaluate('document.querySelector("#add").textContent'), locale.add);
+    assert.equal(Menu.getApplicationMenu().items[2].label, menus[locale.id].window);
+    for (const theme of ['dark', 'light']) {
+      if (await evaluate('document.documentElement.style.colorScheme') !== theme) await evaluate('document.querySelector("#theme").click()');
+      assert.deepEqual(await evaluate(`{
+        const clipped = [...document.querySelectorAll('main button, main select')].filter(element => {
+          const bounds = element.getBoundingClientRect();
+          return element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1 ||
+            bounds.left < -1 || bounds.right > innerWidth + 1 || bounds.bottom > innerHeight + 1;
+        });
+        clipped.map(element => element.id);
+      }`), [], locale.id + ' ' + theme);
+      if (captureDir && ['fa', 'hi', 'th', 'ro', 'pl', 'sr-Latn'].includes(locale.id)) {
+        await window.webContents.capturePage(undefined, { stayHidden: true });
+        const image = await window.webContents.capturePage(undefined, { stayHidden: true });
+        await writeFile(join(captureDir, locale.id + '-' + theme + '.png'), image.toPNG());
+      }
+    }
+  }
+  await evaluate('document.querySelector("#theme").click()');
+  await evaluate('document.querySelector("#theme").click()');
+  assert.equal(await evaluate('document.documentElement.style.colorScheme'), 'light');
+  await evaluate('const select = document.querySelector("#language"); select.value = "fa"; select.dispatchEvent(new Event("change"))');
+  assert.equal(await evaluate('document.documentElement.dir'), 'rtl');
+  await evaluate('document.querySelector("#language").value = "en"; document.querySelector("#language").dispatchEvent(new Event("change"))');
+
+  await evaluate('document.querySelector("#browse").click(); document.querySelector("#add").click()');
+  await until(() => evaluate('document.querySelectorAll("#files tr").length === 2 && !document.querySelector("#convert").disabled'));
+  await until(async () => {
+    const remembered = JSON.parse(await readFile(join(userData, 'preferences.json'), 'utf8').catch(() => '{}'));
+    return remembered.queuedFiles?.length === 2 && remembered.destination === destination && remembered.language === 'en';
+  });
+  await evaluate('document.querySelector("#convert").click()');
+  await until(() => evaluate('document.querySelector("#batch-status").textContent === "Converted 1 of 2"'));
+  assert.equal(choices.length, 1);
+  assert.equal(choices[0].detail, '02-numbered.ppf');
+  assert.equal(await readFile(join(destination, '02-numbered.ppf'), 'utf8'), 'existing file');
+  assert.equal(validatePpf(await readFile(join(destination, '02-numbered (1).ppf'))).items, 2);
+  assert.deepEqual((await readdir(destination)).sort(), ['02-numbered (1).ppf', '02-numbered.ppf']);
+  assert.match(await evaluate('document.querySelector("#files tr:last-child").textContent'), /02-numbered \(1\)\.ppf/);
+  await evaluate('document.querySelector("#files input").click(); document.querySelector("#details").click()');
+  assert.match(await evaluate('document.querySelector("#diagnostic-text").textContent'), /404\.APCp/);
+  assert.equal(await evaluate('document.querySelector("#diagnostic").open'), true);
+  await evaluate('document.querySelector("#diagnostic").close(); document.querySelector("#clear").click()');
+  await until(() => evaluate('document.querySelectorAll("#files tr").length === 0'));
+  const packedBytes = [...syntheticCpf('Dropped CPF').bytes];
+  await evaluate(`{
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([new Uint8Array(${JSON.stringify(packedBytes)})], 'dropped.CPF'));
+    dataTransfer.items.add(new File(['ignored'], 'other.txt'));
+    document.querySelector('.file-list').dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
+  }`);
+  await until(() => evaluate('document.querySelectorAll("#files tr").length === 1 && !document.querySelector("#convert").disabled'));
+  assert.match(await evaluate('document.querySelector("#files").textContent'), /dropped\.CPF/);
+  await evaluate('document.querySelector("#convert").click()');
+  await until(() => evaluate('document.querySelector("#batch-status").textContent === "Converted 1 of 1"'));
+  assert.equal(validatePpf(await readFile(join(destination, 'dropped.ppf'))).items, 2);
+  await evaluate('document.querySelector("#clear").click()');
+  await until(() => evaluate('document.querySelectorAll("#files tr").length === 0'));
+  const { x, y } = await evaluate(`{
+    const list = document.querySelector('.file-list').getBoundingClientRect();
+    ({ x: list.left + 20, y: list.top + 75 });
+  }`);
+  const debuggerClient = window.webContents.debugger;
+  debuggerClient.attach('1.3');
+  try {
+    const data = { items: [], files: [good], dragOperationsMask: 1 };
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await debuggerClient.sendCommand('Input.dispatchDragEvent', { type, x, y, data });
+    }
+    await until(() => evaluate('document.querySelectorAll("#files tr").length === 1'));
+  } finally {
+    debuggerClient.detach();
+  }
+  assert.match(await evaluate('document.querySelector("#files").textContent'), /02-numbered\.cpf/);
+  await evaluate('document.querySelector("#clear").click()');
+  await until(() => evaluate('document.querySelectorAll("#files tr").length === 0'));
+  for (const heading of ['file', 'status', 'detail']) {
+    assert.ok(await evaluate(`{
+      const cell = document.querySelector('#${heading}-heading').parentElement;
+      const before = cell.getBoundingClientRect().width;
+      cell.querySelector('.column-grip').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      cell.getBoundingClientRect().width > before;
+    }`));
+  }
+  const screenshot = process.argv.find(arg => arg.startsWith('--capture='))?.slice(10);
+  if (screenshot) {
+    const image = await window.webContents.capturePage(undefined, { stayHidden: true });
+    await writeFile(screenshot, image.toPNG());
+  }
+  console.log('Electron UI, shared engine, numbered output, diagnostics and settings passed.');
+}
+
+void smoke().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+}).finally(async () => {
+  // This test controls its own app sandbox and fixture directory.
+  if (window && !window.isDestroyed()) window.destroy();
+  await rm(scratch, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 }).catch(() => {});
+  app.exit(process.exitCode ?? 0);
+});

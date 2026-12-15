@@ -18,7 +18,7 @@ The Back In Time analysis found waveform entries with FORM/YTWV/APCp payloads an
 
 Some already-typed YTWV entries begin with a COMM subchunk. A final, aligned waveform can have its own full 16-byte CPF padding block.
 
-The independent PPF validator checks chunk boundaries, ID uniqueness, recognized payload signatures and UVF waveform references. It reports known APCp FORM-size discrepancies as warnings. An unresolved reference or an unrecognized item type fails conversion. Referenced filenames are compared as stored after XML entity decoding.
+The independent PPF validator checks chunk boundaries, ID uniqueness, recognized payload signatures and UVF waveform references. Some older mono 16-bit YTWV payloads declare a FORM extent 2, 4 or 6 bytes larger than the FBIN payload. The validator accepts this variant when the subchunks fit the FBIN extent and the final SSND contains exactly the unpadded PCM samples declared in COMM. The converter preserves the original waveform bytes. Other FORM-size discrepancies still produce warnings. An unresolved reference or an unrecognized item type fails conversion. Referenced filenames are compared as stored after XML entity decoding.
 
 ## Evidence and compatibility
 

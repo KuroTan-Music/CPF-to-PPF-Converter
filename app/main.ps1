@@ -7,6 +7,8 @@ Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
 
 $root = Split-Path -Parent $PSScriptRoot
 $settingsPath = Join-Path $root '.cpf-to-ppf-settings.json'
+$importFolder = Join-Path $root '.cpf-to-ppf-imports'
+$dropSource = Join-Path $PSScriptRoot 'drop-files.cs'
 $worker = Join-Path $root 'src\worker.mjs'
 $node = Join-Path $root 'runtime\node.exe'
 if (-not [IO.File]::Exists($node)) {
@@ -23,7 +25,7 @@ $version = (Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw).Trim()
 [xml]$conflictDesign = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'conflict.xaml') -Raw -Encoding UTF8
 $reader = New-Object System.Xml.XmlNodeReader $design
 try { $window = [Windows.Markup.XamlReader]::Load($reader) } finally { $reader.Close() }
-$window.Title += " $version - Made By KuroTan"
+$productTitle = $window.Title
 $view = @{}
 foreach ($name in @('Language', 'Theme', 'Sun', 'Moon', 'Files', 'Add', 'Remove', 'ClearList', 'OutputLabel', 'Destination', 'Browse', 'Convert', 'ErrorDetails', 'BatchStatus', 'Progress')) {
     $view[$name] = $window.FindName($name)
@@ -74,18 +76,27 @@ function Update-Controls {
 }
 
 function Save-CurrentSettings {
-    param([switch]$ReportFailure)
+    param([switch]$ReportFailure, [string[]]$DiscardedFiles)
 
     $queuedFiles = @(foreach ($row in $table.Rows) {
         if ($row['Code'] -eq 'queued') { $row['Path'] }
     })
     try {
-        Save-ConverterSettings $settingsPath $view.Destination.Text $queuedFiles
+        Save-ConverterSettings $settingsPath $view.Destination.Text $queuedFiles $script:preferredLanguage
     } catch {
         Write-Verbose $_.Exception.Message
         if ($ReportFailure) {
-            [void][Windows.MessageBox]::Show($window, $script:locale.preferenceError, $window.Title)
+            Show-ConverterMessage $script:locale.preferenceError
         }
+        return
+    }
+    foreach ($path in $DiscardedFiles) {
+        $folder = [IO.Path]::GetDirectoryName($path)
+        if ([IO.Path]::GetDirectoryName($folder) -ine $importFolder -or [IO.Path]::GetFileName($folder) -notmatch '^[a-f0-9]{32}$') { continue }
+        try {
+            [IO.File]::Delete($path)
+            [IO.Directory]::Delete($folder)
+        } catch { Write-Verbose $_.Exception.Message }
     }
 }
 
@@ -117,7 +128,7 @@ function Set-Theme {
 }
 
 function New-ErrorDetailsWindow {
-    param([Data.DataRow]$Row)
+    param($Row)
 
     $dialog = New-Object Windows.Window
     $dialog.Title = $script:locale.errorDetails
@@ -128,6 +139,7 @@ function New-ErrorDetailsWindow {
     $dialog.ShowInTaskbar = $false
     $dialog.WindowStartupLocation = 'CenterOwner'
     $dialog.FlowDirection = $window.Content.FlowDirection
+    $dialog.Language = $window.Content.Language
     $dialog.Background = $window.Resources['Canvas']
     $dialog.Foreground = $window.Resources['Ink']
     $dialog.Resources['Focus'] = $window.Resources['Focus']
@@ -172,8 +184,22 @@ function New-ErrorDetailsWindow {
     $diagnostic.BorderBrush = $window.Resources['Line']
     $diagnostic.Padding = [Windows.Thickness]::new(10)
     [void]$layout.Children.Add($diagnostic)
+    if (-not $heading.Text) { $heading.Visibility = 'Collapsed' }
+    if (-not $diagnostic.Text) {
+        $diagnostic.Visibility = 'Collapsed'
+        $dialog.MinHeight = 0
+        $dialog.SizeToContent = 'Height'
+    }
     $dialog.Content = $layout
     return $dialog
+}
+
+function Show-ConverterMessage {
+    param([string]$Message, [string]$Diagnostic = '')
+
+    $dialog = New-ErrorDetailsWindow @{ Name = ''; Detail = $Message; Diagnostic = $Diagnostic }
+    $dialog.Owner = $window
+    [void]$dialog.ShowDialog()
 }
 
 function New-OutputConflictWindow {
@@ -261,8 +287,15 @@ function Set-Language {
     if ($Index -lt 0) { return }
     $script:locale = $locales[$Index]
     $language = $script:locale
-    $window.Content.FlowDirection = if ($language.id -eq 'ar') { 'RightToLeft' } else { 'LeftToRight' }
+    $window.Title = "$productTitle $version - " + ($language.credit -f 'KuroTan')
+    $window.Content.FlowDirection = if ($language.id -in @('ar', 'fa')) { 'RightToLeft' } else { 'LeftToRight' }
     $window.Content.Language = [Windows.Markup.XmlLanguage]::GetLanguage($language.id)
+    $font = switch ($language.id) {
+        'hi' { 'Nirmala UI, Segoe UI' }
+        'th' { 'Leelawadee UI, Segoe UI' }
+        default { 'Segoe UI' }
+    }
+    $window.FontFamily = [Windows.Media.FontFamily]::new($font)
     [Windows.Automation.AutomationProperties]::SetName($view.Language, $language.language)
     $view.Add.Content = $language.add
     $view.Remove.Content = $language.remove
@@ -326,8 +359,7 @@ function Request-BatchInterruption {
             $job.Process.Kill()
         } catch {
             if (-not $job.Process.HasExited) {
-                $reason = $script:locale.waitClose + [Environment]::NewLine + $_.Exception.Message
-                [void][Windows.MessageBox]::Show($window, $reason, $window.Title)
+                Show-ConverterMessage $script:locale.waitClose $_.Exception.Message
                 return
             }
         }
@@ -423,16 +455,71 @@ $view.Add.Add_Click({
     $dialog.CheckFileExists = $true
     if ($dialog.ShowDialog($window)) { Add-PackFiles $dialog.FileNames }
 })
+$view.Files.Add_PreviewDragOver({
+    param($sender, $eventArgs)
+    $data = $eventArgs.Data
+    $eventArgs.Effects = if ($null -eq $script:run -and (
+        $data.GetDataPresent([Windows.DataFormats]::FileDrop, $false) -or
+        $data.GetDataPresent('FileGroupDescriptorW', $false) -or $data.GetDataPresent('FileGroupDescriptor', $false))) { 'Copy' } else { 'None' }
+    $eventArgs.Handled = $true
+})
+$view.Files.Add_PreviewDrop({
+    param($sender, $eventArgs)
+    $eventArgs.Handled = $true
+    $eventArgs.Effects = 'None'
+    if ($null -ne $script:run) { return }
+    $data = $eventArgs.Data
+    $wideDescriptor = $data.GetDataPresent('FileGroupDescriptorW', $false)
+    $virtualFiles = $wideDescriptor -or $data.GetDataPresent('FileGroupDescriptor', $false)
+    $temporary = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
+    $paths = New-Object 'System.Collections.Generic.List[string]'
+    $failed = $false
+    if ($data.GetDataPresent([Windows.DataFormats]::FileDrop, $false)) {
+        try {
+            foreach ($source in @($data.GetData([Windows.DataFormats]::FileDrop, $false))) {
+                if ($source -isnot [string] -or [IO.Path]::GetExtension($source) -ine '.cpf' -or -not [IO.File]::Exists($source)) { continue }
+                $source = [IO.Path]::GetFullPath($source)
+                if ($source.StartsWith($temporary, [StringComparison]::OrdinalIgnoreCase)) {
+                    $folder = Join-Path $importFolder ([guid]::NewGuid().ToString('N'))
+                    [void][IO.Directory]::CreateDirectory($folder)
+                    $target = Join-Path $folder ([IO.Path]::GetFileName($source))
+                    try { [IO.File]::Copy($source, $target); $paths.Add($target) }
+                    catch {
+                        [IO.File]::Delete($target)
+                        [IO.Directory]::Delete($folder)
+                        throw
+                    }
+                } else {
+                    $paths.Add($source)
+                }
+            }
+        } catch { $failed = $true; Write-Verbose $_.Exception.Message }
+    }
+    if ($paths.Count -eq 0 -and $virtualFiles) {
+        try {
+            if (-not ('DroppedCpfFiles' -as [type])) { Add-Type -Path $dropSource }
+            $paths.AddRange([DroppedCpfFiles]::Extract($data, $importFolder, $wideDescriptor))
+            $failed = $false
+        } catch { $failed = $true; Write-Verbose $_.Exception.Message }
+    }
+    if ($paths.Count -gt 0) {
+        Add-PackFiles $paths.ToArray()
+        $eventArgs.Effects = 'Copy'
+    }
+    if ($failed) { Show-ConverterMessage $script:locale.read }
+})
 $view.Remove.Add_Click({
+    $discarded = @($view.Files.SelectedItems | ForEach-Object { $_.Row['Path'] })
     foreach ($selected in @($view.Files.SelectedItems)) { $table.Rows.Remove($selected.Row) }
-    Save-CurrentSettings
+    Save-CurrentSettings -DiscardedFiles $discarded
     $script:lastBatch = $null
     Update-BatchStatus
     Update-Controls
 })
 $view.ClearList.Add_Click({
+    $discarded = @($table.Rows | ForEach-Object { $_['Path'] })
     $table.Clear()
-    Save-CurrentSettings
+    Save-CurrentSettings -DiscardedFiles $discarded
     $script:lastBatch = $null
     Update-BatchStatus
     Update-Controls
@@ -460,16 +547,6 @@ $view.ErrorDetails.Add_Click({
     $dialog.Owner = $window
     [void]$dialog.ShowDialog()
 })
-$view.Files.Add_SizeChanged({
-    param($sender)
-    $available = $sender.ActualWidth - [Windows.SystemParameters]::VerticalScrollBarWidth - 4
-    if ($available -lt 430) { return }
-    $nameWidth = [Math]::Max(110, [Math]::Round($available * 0.31))
-    $statusWidth = [Math]::Max(128, [Math]::Round($available * 0.23))
-    $sender.Columns[0].Width = [Windows.Controls.DataGridLength]::new($nameWidth)
-    $sender.Columns[1].Width = [Windows.Controls.DataGridLength]::new($statusWidth)
-    $sender.Columns[2].Width = [Windows.Controls.DataGridLength]::new($available - $nameWidth - $statusWidth)
-})
 $view.Convert.Add_Click({
     if ($null -ne $script:run) {
         if ($view.Convert.IsEnabled) { Request-BatchInterruption 'cancel' }
@@ -493,22 +570,30 @@ $window.Add_Closing({
         } else {
             Request-BatchInterruption 'exit'
         }
+    } else {
+        $discarded = @(foreach ($row in $table.Rows) {
+            if ($row['Code'] -ne 'queued' -and $row['Path'].StartsWith($importFolder + '\', [StringComparison]::OrdinalIgnoreCase)) {
+                $row['Path']
+            }
+        })
+        if ($discarded.Count -gt 0) { Save-CurrentSettings -DiscardedFiles $discarded }
     }
 })
 
 foreach ($locale in $locales) { [void]$view.Language.Items.Add($locale.name) }
-$view.Language.Add_SelectionChanged({ Set-Language $view.Language.SelectedIndex })
-$culture = [Globalization.CultureInfo]::CurrentUICulture.Name
-$languageId = switch -Regex ($culture) {
-    '^zh-(?:Hant|TW|HK|MO)(?:-|$)' { 'zh-Hant'; break }
-    '^zh(?:-|$)' { 'zh-Hans'; break }
-    '^pt-BR(?:-|$)' { 'pt-BR'; break }
-    '^pt(?:-|$)' { 'pt-PT'; break }
-    default { ($culture -split '-')[0] }
-}
-$view.Language.SelectedIndex = [Math]::Max(0, [Array]::IndexOf(@($locales.id), $languageId))
-Set-Theme 'Dark'
 $savedSettings = Read-ConverterSettings $settingsPath
+$supportedLanguages = @($locales.id)
+$script:preferredLanguage = if ($savedSettings.Language -cin $supportedLanguages) { $savedSettings.Language } else { '' }
+$languageId = Select-ConverterLanguage $supportedLanguages $script:preferredLanguage ([Globalization.CultureInfo]::CurrentUICulture.Name)
+$view.Language.SelectedIndex = [Array]::IndexOf($supportedLanguages, $languageId)
+Set-Language $view.Language.SelectedIndex
+Set-Theme 'Dark'
 $view.Destination.Text = $savedSettings.Destination
 Add-PackFiles $savedSettings.QueuedFiles -Restore
+$view.Language.Add_SelectionChanged({
+    if ($view.Language.SelectedIndex -lt 0) { return }
+    Set-Language $view.Language.SelectedIndex
+    $script:preferredLanguage = $script:locale.id
+    Save-CurrentSettings -ReportFailure
+})
 if (-not $LoadOnly) { [void]$window.ShowDialog() }
