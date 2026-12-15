@@ -38,7 +38,7 @@ try {
     $result = [IO.Compression.ZipFile]::Open($target, [IO.Compression.ZipArchiveMode]::Create)
     try {
         $projectFiles = @(
-            'Start.cmd', 'README.md', 'CHANGELOG.md', 'LICENSE', 'VERSION', 'build-portable.ps1',
+            'Start.cmd', 'README.md', 'CHANGELOG.md', 'CHANGELOG.ko.md', 'LICENSE', 'VERSION', 'build-portable.ps1',
             'app\main.ps1', 'app\batch.ps1', 'app\settings.ps1', 'app\drop-files.cs', 'app\window.xaml', 'app\conflict.xaml', 'app\locales.json', 'app\themes.json',
             'src\worker.mjs', 'src\convert.mjs', 'src\cpf.mjs', 'src\cpf-pattern.mjs',
             'src\ppf.mjs', 'src\chunks.mjs', 'src\png.mjs',

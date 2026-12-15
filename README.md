@@ -104,7 +104,7 @@ open "$mac_work/CPF to PPF Converter.app"
 
 ## Versions
 
-See the [Korean release notes](CHANGELOG.md) for versions 1.0.0 through 1.0.6. The earlier 1.1.0 build is recorded as 1.0.1.
+Release notes for versions 1.0.0 through 1.0.6 are available in [English](CHANGELOG.md) and [Korean](CHANGELOG.ko.md). The earlier 1.1.0 build is recorded as 1.0.1.
 
 ## License
 

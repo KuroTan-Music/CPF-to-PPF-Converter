@@ -1,58 +1,59 @@
-# CPF to PPF Converter 변경 이력
+# CPF to PPF Converter Changelog
 
-CPF to PPF Converter 1.0.0부터 1.0.6까지의 변경 사항입니다.
+[한국어](CHANGELOG.ko.md)
+
+Changes in CPF to PPF Converter versions 1.0.0 through 1.0.6.
 
 ## 1.0.6
 
-- 브라우저에서 CPF를 선택하거나 끌어 놓아 PPF로 변환하는 웹판을 추가했습니다. 변환과 다운로드는 기기 안에서 처리합니다. 웹판도 아래 30개 언어를 지원하며, 브라우저의 선호 언어를 따르고 사용자가 바꾼 언어를 저장합니다. GitHub Pages에서 수동으로 배포할 수 있습니다.
+- Added a web converter. Select or drop CPF files in the browser and download the resulting PPF files. Conversion and downloads happen on your device. The web app supports all 30 languages listed below. It follows the browser's language preferences and remembers your selection. The project includes a manual deployment workflow for GitHub Pages.
+- Added a macOS Universal app that runs natively on Intel and Apple Silicon Macs and shares the Windows conversion engine.
+- On first launch, the Mac app uses the first supported language in your macOS language preferences. The Windows app uses the Windows display language. Both apps fall back to English when the system language is unsupported.
+- Both desktop apps save the language you select and restore it at the next launch, along with the save folder and pending queue.
+- Some legacy YTWV waveforms declare a slightly larger size in the FORM header than the payload contains. The converter accepts this variant without a warning when all PCM samples are present. Other size mismatches still produce warnings.
+- Drag CPF files from your desktop, file manager, or an archive app that provides files through drag and drop. Drag the column dividers to resize **File**, **Status**, and **Details**.
+- Added Turkish, Romanian, Persian, Polish, Greek, Hindi, Ukrainian, Hungarian, Czech, Thai, Dutch, Norwegian Bokmål, Swedish, Serbian, and Bulgarian, bringing support to 30 languages. The Persian interface uses a right-to-left layout.
+- On Mac, Bandizip can provide a filename before it finishes extracting the CPF. The converter waits for the file to appear and for its size and timestamps to settle before adding it to the list. If you quit immediately after removing an entry, the app finishes cleaning up the temporary copy.
+- Localized native Mac menus and app dialogs. Improved Hindi and Thai font support and the layout of longer labels in both desktop apps. Serbian is available in Cyrillic and Latin.
 
-- Intel Mac과 Apple Silicon Mac에서 네이티브로 실행되는 macOS 유니버설 앱을 추가했습니다. Windows와 같은 변환 엔진을 사용합니다.
-- Mac판은 첫 실행 시 macOS의 선호 언어 순서에서 지원하는 첫 언어를 사용합니다. Windows판은 Windows 표시 언어를 따릅니다. 지원하는 언어가 없으면 영어로 표시합니다.
-- Mac과 Windows 모두 언어 메뉴에서 바꾼 언어를 저장하고 다음 실행에서 복원합니다. 기존 저장 폴더와 대기 목록도 함께 복원됩니다.
-- 일부 구형 YTWV 파형은 FORM 헤더에 기록된 길이가 실제 길이보다 조금 큽니다. PCM 샘플이 모두 들어 있는 이 형식을 정상 변환으로 처리하고, 다른 크기 불일치에는 경고를 표시합니다.
-- 바탕화면, 파일 관리자, CPF 항목을 파일로 전달하는 압축 프로그램에서 CPF를 파일 목록으로 끌어 추가할 수 있습니다. 파일·상태·상세 열의 경계를 끌어 너비를 조정할 수 있습니다.
-- 튀르키예어, 루마니아어, 페르시아어, 폴란드어, 그리스어, 힌디어, 우크라이나어, 헝가리어, 체코어, 태국어, 네덜란드어, 노르웨이어(보크몰), 스웨덴어, 세르비아어, 불가리아어를 추가했습니다. 총 30개 언어를 지원하며 페르시아어는 오른쪽에서 왼쪽으로 표시합니다.
-- Mac에서 반디집이 압축을 풀기 전에 파일 이름을 먼저 전달하면, CPF가 나타나고 크기와 수정 상태가 안정된 뒤 목록에 추가합니다. 목록에서 항목을 지운 직후 앱을 닫아도 임시 복사본 정리를 마칩니다.
-- Mac 기본 메뉴와 앱 대화 상자의 번역을 추가하고, 두 앱에서 힌디어와 태국어 글꼴 및 긴 텍스트 배치를 보완했습니다. 세르비아어는 키릴 문자와 라틴 문자를 선택할 수 있습니다.
-
-지원 언어 30개는 영어, 독일어, 프랑스어, 스페인어, 이탈리아어, 중국어 간체, 중국어 번체, 일본어, 한국어, 아랍어, 포르투갈어(포르투갈), 포르투갈어(브라질), 베트남어, 인도네시아어, 러시아어, 튀르키예어, 루마니아어, 페르시아어, 폴란드어, 그리스어, 힌디어, 우크라이나어, 헝가리어, 체코어, 태국어, 네덜란드어, 노르웨이어(보크몰), 스웨덴어, 세르비아어(키릴·라틴), 불가리아어입니다.
+The 30 supported languages are English, German, French, Spanish, Italian, Simplified Chinese, Traditional Chinese, Japanese, Korean, Arabic, Portuguese (Portugal), Portuguese (Brazil), Vietnamese, Indonesian, Russian, Turkish, Romanian, Persian, Polish, Greek, Hindi, Ukrainian, Hungarian, Czech, Thai, Dutch, Norwegian Bokmål, Swedish, Serbian (Cyrillic and Latin), and Bulgarian.
 
 ## 1.0.5
 
-- 앱을 다시 열면 마지막 저장 폴더와 목록에서 **대기 중**이던 CPF가 원래 순서로 복원됩니다.
-- 변환 중에 창을 닫으면 현재 파일의 작업을 중단하고, 뒤에 남은 대기 파일을 다음 실행에 이어서 처리할 수 있도록 저장합니다. 이미 저장한 PPF는 보존합니다.
-- 파일을 목록에서 제거하거나 목록을 비운 상태도 다음 실행에 반영됩니다.
+- Reopening the app restores the last save folder and the CPF files still marked **Queued**, in their original order.
+- Closing the window during conversion stops the active file and saves the rest of the queue for the next launch. Saved PPF files are preserved.
+- Removing files or clearing the list is reflected the next time the app opens.
 
 ## 1.0.4
 
-- 마지막으로 선택한 저장 폴더를 기억합니다. 앱 폴더를 삭제하고 ZIP을 새로 풀면 저장 폴더가 초기화됩니다.
-- 변환 중 **오류 상세 보기**가 **건너뛰기**로 바뀝니다. 현재 파일을 중단하고 다음 파일을 처리할 수 있습니다.
-- 변환 중 **변환**이 빨간색 **취소** 버튼으로 바뀝니다. 진행 중인 작업과 남은 배치를 취소해도 이미 저장한 PPF는 보존됩니다.
-- 일부 SX600 팩에서 반복 데이터가 잘못된 후보로 잡혀 팩 전체를 여러 번 검색하던 문제를 수정했습니다. 로컬 SX600 CPF 26개가 변환 검증을 통과했습니다.
+- The app remembers the last save folder. Deleting the app folder and extracting a fresh copy of the ZIP resets that setting.
+- During conversion, **Error details** becomes **Skip file**. Use it to stop processing the current file and move on to the next one.
+- During conversion, **Convert** becomes a red **Cancel** button. Cancelling stops the active file and the rest of the batch. Saved PPF files are preserved.
+- Fixed repeated full-pack scans in some SX600 packs where repeating data was mistaken for a candidate chunk pattern. All 26 local SX600 CPF samples passed conversion validation.
 
 ## 1.0.3
 
-- **선택한 파일 제거** 옆에 **파일 목록 비우기**를 추가했습니다. 목록을 비워도 원본과 출력 파일은 보존됩니다.
-- 같은 이름의 PPF가 있으면 **덮어쓰기**, **번호 붙여 저장**, **건너뛰기** 중 하나를 파일별로 선택할 수 있습니다. 번호 붙여 저장은 `(1)`, `(2)` 순서로 첫 번째 빈 이름을 사용합니다.
-- 창 제목에 제작자 표기 `Made By KuroTan`을 추가했습니다.
+- Added **Clear file list** next to **Remove selected**. Clearing the list preserves the source and output files.
+- When a PPF with the same name exists, choose **Overwrite**, **Save with a number**, or **Skip this file** for each conflict. Numbered saves use the first available suffix, such as `(1)` or `(2)`.
+- Added the creator credit `Made By KuroTan` to the window title.
 
 ## 1.0.2
 
-- 저장 경로 입력란을 파일 목록 위로 옮겨 긴 경로를 더 넓게 표시합니다. 변환과 오류 상세 보기 버튼은 목록 아래에 배치했습니다.
-- UVF 1.5 헤더에서 버전 속성이 두 네임스페이스 선언 사이에 오는 형식을 지원합니다. `Vietnamese_SX600.cpf` 하나로 음색 18개, 스타일 12개, 파형 283개를 포함한 PPF를 저장할 수 있게 됐습니다.
+- Moved the save folder field above the file list to give long paths more room. Moved **Convert** and **Error details** below the list.
+- Added support for UVF 1.5 headers that place the version attribute between the two namespace declarations. The converter can produce a PPF with 18 voices, 12 styles, and 283 waveforms from `Vietnamese_SX600.cpf` alone.
 
 ## 1.0.1
 
-이전에 1.1.0으로 제공한 빌드의 변경 사항입니다.
+This build was originally labeled 1.1.0.
 
-- PPF 검증에서 `STY`, `MID`, `RGT` 같은 대문자 유형을 소문자 유형과 같은 규칙으로 검사합니다. 출력의 EEXT·항목 이름·ID·FBIN 바이트는 보존합니다.
-- 실패한 파일의 실제 진단 메시지를 확인하고 복사할 수 있는 **오류 상세 보기**를 추가했습니다.
-- 해·달 아이콘으로 전환하는 라이트·다크 모드를 추가하고, 창 제목에 버전을 표시합니다.
-- 아랍어, 포르투갈어(포르투갈), 포르투갈어(브라질), 베트남어, 인도네시아어, 러시아어를 추가해 총 15개 언어를 지원합니다. 아랍어 화면은 오른쪽에서 왼쪽으로 표시합니다.
+- PPF validation applies the same rules to uppercase item types such as `STY`, `MID`, and `RGT` as to their lowercase equivalents. The output preserves the original EEXT values, item names, IDs, and FBIN bytes.
+- Added **Error details** so users can read and copy the diagnostic for a failed file.
+- Added light and dark modes with a sun and moon toggle and displayed the version in the window title.
+- Added Arabic, Portuguese (Portugal), Portuguese (Brazil), Vietnamese, Indonesian, and Russian, bringing support to 15 languages. The Arabic interface uses a right-to-left layout.
 
 ## 1.0.0
 
-- Windows에서 여러 CPF를 선택해 각각 별도의 PPF로 변환하는 오프라인 앱의 첫 버전입니다.
-- 파일별로 PPF 구조와 파형 참조를 검증합니다. 실패한 파일의 결과는 저장하지 않고 다음 파일을 계속 처리합니다.
-- 영어, 독일어, 프랑스어, 스페인어, 이탈리아어, 중국어 간체·번체, 일본어, 한국어를 지원하며 팩·음색·스타일의 원래 이름을 보존합니다.
-- 변환 과정과 포맷 분석 기록, 직접 만든 샘플을 사용하는 테스트를 프로젝트에 포함했습니다.
+- First offline Windows release. Select multiple CPF files and convert each to a separate PPF.
+- Validates the PPF structure and waveform references for each file. If a file fails conversion, the app continues processing the batch and skips saving that result.
+- Supports English, German, French, Spanish, Italian, Simplified Chinese, Traditional Chinese, Japanese, and Korean. The converter preserves original pack, voice, and style names.
+- Included conversion and format notes, along with tests that use synthetic samples, in the source project.
