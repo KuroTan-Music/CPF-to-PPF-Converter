@@ -2,7 +2,14 @@
 
 [한국어](CHANGELOG.ko.md)
 
-Changes in CPF to PPF Converter versions 1.0.0 through 1.0.6.
+Changes in CPF to PPF Converter versions 1.0.0 through 1.0.7.
+
+## 1.0.7 (Web)
+
+- Added **System**, **Light**, and **Dark** appearance options to the web app using the desktop color palette. The browser remembers the selection. System mode responds to operating system appearance changes.
+- Added **Remove** beside each CPF. Removing one file or clearing the list deletes the browser's local copies.
+- The CPF list now survives a page reload or browser restart in the same profile. Restored files return as **Queued** and can be converted again.
+- When the browser reports a file drop without a readable file, the converter asks you to extract the archive entry before adding it.
 
 ## 1.0.6
 

@@ -5,7 +5,8 @@ import { selectLocale } from '../mac/locales.mjs';
 import webLocales from './locales.json' with { type: 'json' };
 
 test('web-only copy covers every desktop locale and both Serbian scripts', () => {
-  const keys = ['cpfOnly', 'download', 'drop', 'empty', 'list', 'privacy'];
+  const keys = ['cpfOnly', 'download', 'drop', 'dropUnavailable', 'empty', 'list', 'privacy',
+    'queueStorage', 'removeFile', 'theme', 'themeDark', 'themeLight', 'themeSystem'];
   assert.deepEqual(Object.keys(webLocales).sort(), locales.map(({ id }) => id).sort());
   for (const [id, strings] of Object.entries(webLocales)) {
     assert.deepEqual(Object.keys(strings).sort(), keys, id);

@@ -1,16 +1,35 @@
 import locales from '../app/locales.json';
 import { selectLocale } from '../mac/locales.mjs';
 import webLocales from './locales.json';
+import { deleteFiles, loadFiles, openQueue, saveFiles } from './queue-store.mjs';
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
 const rows = [];
 let remembered;
-try { remembered = localStorage.getItem('cpf-language'); } catch {}
+let theme;
+try {
+  remembered = localStorage.getItem('cpf-language');
+  theme = localStorage.getItem('cpf-theme');
+} catch {}
 let locale = selectLocale(locales, remembered, navigator.languages);
 let labels;
 let batch;
 let notice;
+let database;
+let updatingQueue = true;
+let storageError = false;
 const sourceErrors = new Set(['read', 'invalidPack', 'worker']);
+
+function setTheme(mode) {
+  const root = document.documentElement;
+  if (mode === 'light' || mode === 'dark') {
+    root.dataset.theme = mode;
+    ui.theme.value = mode;
+  } else {
+    delete root.dataset.theme;
+    ui.theme.value = 'system';
+  }
+}
 
 function format(message, ...values) {
   return message.replace(/\{(\d+)\}/g, (_, index) => values[index]);
@@ -27,6 +46,7 @@ function setLanguage() {
   for (const [id, key] of Object.entries({
     privacy: 'privacy', add: 'add', 'drop-hint': 'drop', 'queue-heading': 'list', clear: 'clearList',
     empty: 'empty', convert: 'convert', cancel: 'cancelBatch', credit: 'credit',
+    'theme-label': 'theme', 'theme-system': 'themeSystem', 'theme-light': 'themeLight', 'theme-dark': 'themeDark',
   })) ui[id].textContent = labels[key];
   ui.input.setAttribute('aria-label', labels.add);
   for (const row of rows) updateRow(row);
@@ -34,57 +54,131 @@ function setLanguage() {
 }
 
 function updateControls() {
-  ui.input.disabled = !!batch;
-  ui.clear.disabled = !!batch || !rows.length;
-  ui.convert.disabled = !!batch || !rows.some(row => row.code === 'queued');
+  const locked = !!batch || updatingQueue;
+  ui.input.disabled = locked;
+  ui.add.setAttribute('aria-disabled', String(locked));
+  ui.clear.disabled = locked || !rows.length;
+  ui.convert.disabled = locked || !rows.some(row => row.code === 'queued');
   ui.cancel.hidden = !batch;
-  ui.empty.hidden = rows.length > 0;
+  ui.empty.hidden = updatingQueue || rows.length > 0;
+  for (const row of rows) row.remove.disabled = locked;
   ui.status.textContent = batch ? format(labels.progress, batch.index + 1, batch.rows.length) : notice
     ? format(labels[notice.key], ...notice.values) : '';
+  ui['storage-status'].textContent = storageError || rows.some(row => row.id === undefined) ? labels.queueStorage : '';
 }
 
 function updateRow(row) {
-  const status = sourceErrors.has(row.code) ? labels.failed : labels[row.code];
+  const failed = sourceErrors.has(row.code);
+  const status = failed ? labels.failed : labels[row.code];
   const details = [status];
   if (row.summary) {
     details.push(format(labels.itemSummary, row.summary.title, row.summary.items));
     if (row.summary.waveSizeWarnings) details.push(format(labels.warningDetail, row.summary.waveSizeWarnings));
-  } else if (sourceErrors.has(row.code)) {
+  } else if (failed) {
     details.push(labels[row.code]);
   }
+  row.status.dataset.state = failed ? 'error' : row.code;
   row.status.textContent = details.join(' · ');
+  row.remove.textContent = labels.removeFile;
+  row.remove.setAttribute('aria-label', labels.removeFile + ' ' + row.file.name);
   row.download.textContent = labels.download;
   row.diagnostic.firstElementChild.textContent = labels.errorDetails;
   row.diagnostic.hidden = !row.detail;
   row.diagnostic.lastElementChild.textContent = row.detail ?? '';
 }
 
-function addFiles(files) {
-  if (batch) return;
-  let accepted = false;
-  for (const file of files) {
-    if (!/\.cpf$/i.test(file.name)) continue;
-    accepted = true;
-    const item = document.createElement('li');
-    const description = document.createElement('div');
-    const name = document.createElement('strong');
-    name.dir = 'auto';
-    name.textContent = file.name;
-    const status = document.createElement('small');
-    status.dir = 'auto';
-    const diagnostic = document.createElement('details');
-    diagnostic.append(document.createElement('summary'), document.createElement('pre'));
-    const download = document.createElement('a');
-    download.hidden = true;
-    description.append(name, status, diagnostic);
-    item.append(description, download);
-    ui.files.append(item);
-    const row = { file, status, diagnostic, download, code: 'queued' };
-    rows.push(row);
-    updateRow(row);
+function renderFile(file, id) {
+  const item = document.createElement('li');
+  const description = document.createElement('div');
+  const name = document.createElement('strong');
+  name.dir = 'auto';
+  name.textContent = file.name;
+  const status = document.createElement('small');
+  status.dir = 'auto';
+  const diagnostic = document.createElement('details');
+  diagnostic.append(document.createElement('summary'), document.createElement('pre'));
+  const actions = document.createElement('div');
+  actions.className = 'row-actions';
+  const download = document.createElement('a');
+  download.hidden = true;
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  const row = { file, id, item, status, diagnostic, download, remove, code: 'queued' };
+  remove.addEventListener('click', () => void removeFiles([row]));
+  actions.append(download, remove);
+  description.append(name, status, diagnostic);
+  item.append(description, actions);
+  ui.files.append(item);
+  rows.push(row);
+  updateRow(row);
+}
+
+async function restoreQueue() {
+  try {
+    database = await openQueue();
+    for (const { file, id } of await loadFiles(database)) renderFile(file, id);
+  } catch {
+    database?.close();
+    database = undefined;
+    storageError = true;
+  } finally {
+    updatingQueue = false;
+    updateControls();
   }
-  notice = accepted ? undefined : { key: 'cpfOnly', values: [] };
+}
+
+async function addFiles(files) {
+  if (batch || updatingQueue) return;
+  const inputs = files.filter(file => /\.cpf$/i.test(file.name));
+  if (!inputs.length) {
+    notice = { key: 'cpfOnly', values: [] };
+    updateControls();
+    return;
+  }
+  notice = undefined;
+  updatingQueue = true;
   updateControls();
+  let ids = [];
+  if (database) {
+    try {
+      ids = await saveFiles(database, inputs);
+      storageError = false;
+    } catch {
+      storageError = true;
+    }
+  }
+  inputs.forEach((file, index) => renderFile(file, ids[index]));
+  updatingQueue = false;
+  updateControls();
+}
+
+async function removeFiles(selected) {
+  if (batch || updatingQueue) return;
+  const moveFocus = selected.some(row => row.item.contains(document.activeElement));
+  const index = rows.indexOf(selected[0]);
+  const neighbor = rows[index + 1] ?? rows[index - 1];
+  updatingQueue = true;
+  updateControls();
+  try {
+    const savedIds = selected.flatMap(row => row.id === undefined ? [] : [row.id]);
+    if (savedIds.length) await deleteFiles(database, savedIds);
+    for (const row of selected) {
+      if (row.download.hasAttribute('href')) URL.revokeObjectURL(row.download.href);
+      row.item.remove();
+      rows.splice(rows.indexOf(row), 1);
+    }
+    notice = undefined;
+    storageError = !database;
+  } catch {
+    storageError = true;
+  } finally {
+    updatingQueue = false;
+    updateControls();
+    if (moveFocus) {
+      const focusRow = selected[0].item.isConnected ? selected[0] : neighbor;
+      (focusRow?.item.isConnected ? focusRow.remove : ui.input).focus();
+    }
+  }
 }
 
 function finish(cancelled = false) {
@@ -108,7 +202,7 @@ function next() {
 }
 
 function start() {
-  if (batch) return;
+  if (batch || updatingQueue) return;
   const pending = rows.filter(row => row.code === 'queued');
   if (!pending.length) return;
   const run = { rows: pending, index: 0, success: 0 };
@@ -158,6 +252,10 @@ for (const entry of locales) {
   ui.language.append(option);
 }
 ui.version.textContent = 'v' + APP_VERSION;
+ui.theme.addEventListener('change', () => {
+  setTheme(ui.theme.value);
+  try { localStorage.setItem('cpf-theme', ui.theme.value); } catch {}
+});
 ui.language.addEventListener('change', () => {
   const selected = locales.find(entry => entry.id === ui.language.value);
   if (!selected) return;
@@ -166,8 +264,9 @@ ui.language.addEventListener('change', () => {
   setLanguage();
 });
 ui.input.addEventListener('change', () => {
-  addFiles(ui.input.files);
+  const files = [...ui.input.files];
   ui.input.value = '';
+  if (files.length) void addFiles(files);
 });
 document.addEventListener('dragover', event => {
   if (event.dataTransfer.types.includes('Files')) event.preventDefault();
@@ -176,7 +275,7 @@ document.addEventListener('drop', event => {
   if (event.dataTransfer.files.length) event.preventDefault();
 });
 ui.drop.addEventListener('dragover', event => {
-  if (batch || !event.dataTransfer.types.includes('Files')) return;
+  if (batch || updatingQueue || !event.dataTransfer.types.includes('Files')) return;
   event.dataTransfer.dropEffect = 'copy';
   ui.drop.classList.add('over');
 });
@@ -185,15 +284,14 @@ ui.drop.addEventListener('dragleave', event => {
 });
 ui.drop.addEventListener('drop', event => {
   ui.drop.classList.remove('over');
-  if (event.dataTransfer.files.length) addFiles(event.dataTransfer.files);
+  if (batch || updatingQueue) return;
+  if (event.dataTransfer.files.length) void addFiles([...event.dataTransfer.files]);
+  else if (event.dataTransfer.types.includes('Files')) {
+    notice = { key: 'dropUnavailable', values: [] };
+    updateControls();
+  }
 });
-ui.clear.addEventListener('click', () => {
-  for (const row of rows) if (row.download.hasAttribute('href')) URL.revokeObjectURL(row.download.href);
-  rows.length = 0;
-  ui.files.replaceChildren();
-  notice = undefined;
-  updateControls();
-});
+ui.clear.addEventListener('click', () => void removeFiles([...rows]));
 ui.convert.addEventListener('click', start);
 ui.cancel.addEventListener('click', () => {
   const row = batch.rows[batch.index];
@@ -201,4 +299,6 @@ ui.cancel.addEventListener('click', () => {
   updateRow(row);
   finish(true);
 });
+setTheme(theme);
 setLanguage();
+void restoreQueue();

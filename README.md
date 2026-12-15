@@ -39,6 +39,12 @@ The HTML in `mac/index.html` is the Electron interface. It runs inside the deskt
 
 Open the repository’s GitHub Pages site once it has been published. Add or drop CPF files, select **Convert**, then use **Download PPF** beside each successful result. The browser runs the shared converter in a Web Worker. CPF contents and PPF results stay on the device. The browser manages the download location.
 
+The web app keeps a local copy of each CPF in the current browser profile so the list survives reloading or closing the browser. Files reopen as **Queued**. Use **Remove** beside a file or **Clear file list** to delete the saved copies. Saved PPF downloads stay on your device. Clearing the site’s browser data also clears the list.
+
+Use **Appearance** to choose **System**, **Light**, or **Dark**. The web app uses the desktop color palette. System mode follows the operating system's appearance as reported by your browser. The browser remembers your selection.
+
+You can drop extracted CPF files directly into the browser. If Bandizip supplies a promised archive entry that your browser cannot expose as a file, extract the CPF first and then drop or select it.
+
 The web interface supports the same 30 languages listed below. It uses the first supported language from the browser’s preferences and remembers a manual choice.
 
 ### Build or publish the web converter
@@ -104,7 +110,7 @@ open "$mac_work/CPF to PPF Converter.app"
 
 ## Versions
 
-Release notes for versions 1.0.0 through 1.0.6 are available in [English](CHANGELOG.md) and [Korean](CHANGELOG.ko.md). The earlier 1.1.0 build is recorded as 1.0.1.
+Release notes are available in [English](CHANGELOG.md) and [Korean](CHANGELOG.ko.md). The web app uses `web/VERSION`. The desktop packages use the root `VERSION`. Web 1.0.7 ships through GitHub Pages alongside the existing Windows and Mac 1.0.6 release. The earlier 1.1.0 desktop build is recorded as 1.0.1.
 
 ## License
 
