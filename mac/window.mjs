@@ -1,8 +1,10 @@
 import { createAppearancePicker } from './appearance.mjs';
+import { createFolderPicker } from './folder-picker.mjs';
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
 const api = window.converter;
 const setup = await api.bootstrap();
+const folderPicker = createFolderPicker(ui, api, setup.home);
 let state = setup.state;
 let strings = setup.locales.find(entry => entry.id === setup.locale);
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
@@ -57,6 +59,8 @@ function render() {
   ui.convert.textContent = active ? strings.cancelBatch : strings.convert;
   ui.convert.className = active ? 'danger' : 'primary';
   ui.details.textContent = active ? strings.skipCurrent : strings.errorDetails;
+  ui.retry.hidden = !state.rows.some(row => errors.has(row.code));
+  ui.retry.disabled = !!active || state.importing || !state.destination;
   ui.folder.value = state.destination;
   ui.folder.title = state.destination;
   const batch = state.lastBatch;
@@ -135,7 +139,9 @@ function applyLanguage() {
   ui['detail-heading'].textContent = strings.detail;
   ui['diagnostic-title'].textContent = strings.errorDetails;
   ui['close-diagnostic'].textContent = strings.close;
+  ui.retry.textContent = strings.retry;
   appearancePicker.updateLabels(setup.appearance.labels[strings.id]);
+  folderPicker.translate(strings);
   render();
 }
 
@@ -152,10 +158,11 @@ ui.language.addEventListener('change', () => {
   applyLanguage();
 });
 ui.add.addEventListener('click', () => api.add());
-ui.browse.addEventListener('click', () => api.browse());
+ui.browse.addEventListener('click', () => folderPicker.open(state.destination));
 ui.remove.addEventListener('click', () => api.remove([...selected]));
 ui.clear.addEventListener('click', () => api.clear());
 ui.convert.addEventListener('click', () => state.run ? api.cancel() : api.start());
+ui.retry.addEventListener('click', () => api.retry());
 ui.details.addEventListener('click', () => {
   if (state.run) return api.skip();
   const row = state.rows.find(entry => selected.has(entry.path));

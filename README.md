@@ -2,6 +2,8 @@
 
 An open-source utility for converting Yamaha CPF expansion packs to PPF on Windows, macOS, and the web.
 
+[Download the desktop apps](https://github.com/KuroTan-Music/CPF-to-PPF-Converter/releases) · [Open the web converter](https://kurotan-music.github.io/CPF-to-PPF-Converter/)
+
 This project is open source so musicians and developers can inspect how a CPF becomes a PPF and reproduce the process. The [format notes](docs/format-notes.md) explain how the converter reads protected CPF chunks, rebuilds PPF items, and validates the result. The [conversion entry point](src/convert.mjs) follows the same steps in code.
 
 ## Run on Windows
@@ -11,7 +13,7 @@ Extract the portable ZIP and double-click `Start.cmd`. The package uses Windows 
 1. Select **Add CPF files** and choose one or more CPF files.
 2. Choose a **Save folder**.
 3. Select **Convert** and check the result beside each file.
-4. To inspect a failure, select its row and choose **Error details**. You can select and copy the original diagnostic.
+4. To inspect a failure, select its row and choose **Error details**. Use **Retry failed files** to rerun the failed entries.
 
 Every successful conversion produces a separate `.ppf` with the input file's base name. When a validated result would use an existing filename, choose **Overwrite**, **Save with a number** or **Skip this file**. Numbered outputs use the first available suffix, such as `My Pack (1).ppf`. A failed conversion leaves any existing output in place, and the remaining files continue. **Clear file list** removes all queue entries while keeping the destination and its files. The app runs offline.
 
@@ -23,23 +25,25 @@ While conversion is running, **Skip file** stops the current file and starts the
 
 On first launch the app uses the Windows display language if supported, or English otherwise. The app remembers the language you select. Original pack and item names are preserved. Open the appearance icon to choose **System**, **Light**, or **Dark**. The app remembers your choice.
 
-The converter validates supported CPF and PPF structures and waveform links. Successful conversion is followed by separate YEM import and target-keyboard compatibility checks. Format observations and sample coverage are recorded in the [format notes](docs/format-notes.md).
+The converter validates supported CPF and PPF structures and waveform links. Yamaha Expansion Manager import and target-keyboard compatibility are separate checks. Format observations and sample coverage are recorded in the [format notes](docs/format-notes.md).
 
 ## Run on macOS
 
-Extract the Universal ZIP to an APFS volume and open **CPF to PPF Converter.app**. The bundle includes native `x86_64` and `arm64` slices and runs offline. Select **Add CPF files**, choose a **Save folder**, then select **Convert** to write a validated `.ppf` for each successful input. The Mac app stores the last save folder and queued paths in its Application Support folder.
+Extract the Universal ZIP to an APFS volume and open **CPF to PPF Converter.app**. The bundle includes native `x86_64` and `arm64` slices and runs offline. Select **Add CPF files**, choose a **Save folder**, then select **Convert** to write a validated `.ppf` for each successful input. The Mac app stores the last save folder and queued paths in its Application Support folder. **Browse** opens a save-folder picker in the app’s language. You can filter the current folder’s subfolders, enter a path, open your home folder or mounted volumes, and create a directory.
 
-On first launch the app uses the first supported language in your macOS preferred languages, with English as a fallback. It remembers the language you select in the app. The appearance icon opens the **System**, **Light**, and **Dark** modes.
+On first launch the app uses the first supported language in your macOS preferred languages, with English as a fallback. The appearance icon opens the **System**, **Light**, and **Dark** modes. The app remembers both selections.
 
-The local build uses an ad-hoc signature for testing.
+The macOS ZIP includes an ad-hoc-signed app.
 
 The HTML in `mac/index.html` is the Electron interface. It runs inside the desktop app, which performs conversion offline through the bundled Node.js engine.
 
 ## Use the web converter
 
-Open the repository’s GitHub Pages site once it has been published. Add or drop CPF files, select **Convert**, then use **Download PPF** beside each successful result. The browser runs the shared converter in a Web Worker. CPF contents and PPF results stay on the device. The browser manages the download location.
+Open the [web converter](https://kurotan-music.github.io/CPF-to-PPF-Converter/). Add or drop CPF files, select **Convert**, then use **Download PPF** beside each successful result. The browser runs the shared converter in a Web Worker. CPF contents and PPF results stay on the device. The browser manages the download location.
 
-The web app keeps a local copy of each CPF in the current browser profile so the list survives reloading or closing the browser. Files reopen as **Queued**. Use **Remove** beside a file or **Clear file list** to delete the saved copies. Saved PPF downloads stay on your device. Clearing the site’s browser data also clears the list.
+The web app keeps a local copy of each CPF in the current browser profile so the list survives reloading or closing the browser. Files reopen as **Queued**. Adding or removing a file or clearing the list updates other converter tabs in the same profile. A tab that is converting applies list changes when its batch ends. Use **Remove** beside a file or **Clear file list** to delete the saved copies. Saved PPF downloads stay on your device. Clearing the site’s browser data also clears the list.
+
+On all platforms, **Convert** processes the full list. **Retry failed files** processes the failed entries and preserves successful results. **Error details** remains available to inspect the failure.
 
 Open the appearance icon to choose **System**, **Light**, or **Dark**. Hover over a mode icon to see its name. The web app uses the desktop color palette. System mode follows the operating system's appearance as reported by your browser. The browser remembers your selection.
 
@@ -63,7 +67,7 @@ Open `http://127.0.0.1:8080` to preview the build. To publish, select **Settings
 
 The Windows, macOS, and web apps support English, German, French, Spanish, Italian, Simplified Chinese, Traditional Chinese, Japanese, Korean, Arabic, Portuguese (Portugal), Portuguese (Brazil), Vietnamese, Indonesian, Russian, Turkish, Romanian, Persian, Polish, Greek, Hindi, Ukrainian, Hungarian, Czech, Thai, Dutch, Norwegian Bokmål, Swedish, Serbian, and Bulgarian. Serbian is available in Cyrillic and Latin. Arabic and Persian use a right-to-left layout.
 
-The language selector controls the converter's labels, menus, and messages. System file pickers use the operating system's language for their built-in controls. Technical diagnostics are displayed as emitted by the conversion engine.
+The language selector controls the converter's labels, menus, and messages. Built-in controls in native file pickers follow the operating system's language. Technical diagnostics are displayed as emitted by the conversion engine.
 
 ## Test from source
 
@@ -110,7 +114,7 @@ open "$mac_work/CPF to PPF Converter.app"
 
 ## Versions
 
-Release notes are available in [English](CHANGELOG.md) and [Korean](CHANGELOG.ko.md). The web app uses `web/VERSION`. The desktop packages use the root `VERSION`. Version 1.0.7 covers Windows, macOS, and the web app. The earlier 1.1.0 desktop build is recorded as 1.0.1.
+Version 1.0.7 covers Windows, macOS, and the web app. Read the full version history in [English](CHANGELOG.md) or [Korean](CHANGELOG.ko.md). The web app reads `web/VERSION`, and desktop builds read the root `VERSION`. The earlier 1.1.0 desktop build is recorded as 1.0.1.
 
 ## License
 

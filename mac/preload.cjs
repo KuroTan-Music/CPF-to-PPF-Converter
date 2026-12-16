@@ -18,11 +18,14 @@ contextBridge.exposeInMainWorld('converter', {
     }
     return (await ipcRenderer.invoke('queue:drop', entries)) && !failed;
   },
-  browse: () => ipcRenderer.invoke('queue:choose-output'),
+  folders: path => ipcRenderer.invoke('folder:list', path),
+  createFolder: (path, name) => ipcRenderer.invoke('folder:create', path, name),
+  selectFolder: path => ipcRenderer.invoke('folder:select', path),
   dropRegion: (x, y, width, height) => ipcRenderer.invoke('queue:drop-region', x, y, width, height),
   remove: paths => ipcRenderer.invoke('queue:remove', paths),
   clear: () => ipcRenderer.invoke('queue:clear'),
   start: () => ipcRenderer.invoke('queue:start'),
+  retry: () => ipcRenderer.invoke('queue:retry'),
   skip: () => ipcRenderer.invoke('queue:skip'),
   cancel: () => ipcRenderer.invoke('queue:cancel'),
   onChange: callback => ipcRenderer.on('queue:changed', (_event, state) => callback(state)),

@@ -238,6 +238,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button x:Name="ErrorDetails" Style="{StaticResource Action}" Margin="0,0,8,0"/>
+                <Button x:Name="Retry" Style="{StaticResource Action}" Margin="0,0,8,0" Visibility="Collapsed"/>
                 <Button x:Name="Convert" Style="{StaticResource Action}" MinWidth="115"
                         Background="{DynamicResource Accent}" Foreground="{DynamicResource OnAccent}"
                         BorderBrush="{DynamicResource Accent}"/>

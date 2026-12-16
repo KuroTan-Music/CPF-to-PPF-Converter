@@ -175,6 +175,13 @@ try {
         Assert-Value 'XPFH' ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($outputFile), 0, 4)) 'PPF header'
     }
 
+    Assert-Value $true $view.Retry.IsEnabled 'retry is available alongside error details'
+    $view.Retry.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+    Wait-ForBatchCondition { $null -eq $script:run }
+    Assert-Value ($locales[8].finished -f 0, 1) $view.BatchStatus.Text 'retry processes only failed files'
+    Assert-Value '03-existing.ppf,04-overwrite.ppf,05-numbered.ppf' ($script:prompted -join ',') 'retry skips previously converted inputs'
+    Assert-Value $true $view.ErrorDetails.IsEnabled 'diagnostic remains available after another failure'
+
     # Simulate a different process creating the final path after conversion starts.
     $racingDirectory = Join-Path $fixtureDirectory 'collision'
     [void][IO.Directory]::CreateDirectory($racingDirectory)

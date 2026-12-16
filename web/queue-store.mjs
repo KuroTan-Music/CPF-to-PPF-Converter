@@ -68,3 +68,10 @@ export function deleteFiles(database, ids) {
     return () => undefined;
   });
 }
+
+export function clearFiles(database) {
+  return transaction(database, 'readwrite', store => {
+    store.clear();
+    return () => undefined;
+  });
+}

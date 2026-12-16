@@ -23,7 +23,7 @@ FAT_MAGIC = 0xCAFEBABE
 APPLICATION_FILES = (
     "VERSION", "LICENSE", "app/locales.json", "app/themes.json",
     "app/appearance.json", "app/appearance.mjs", "app/appearance.css",
-    "mac/conversions.mjs", "mac/drop-files.mjs", "mac/index.html", "mac/locales.mjs", "mac/main.mjs", "mac/preload.cjs",
+    "mac/conversions.mjs", "mac/drop-files.mjs", "mac/folders.mjs", "mac/folder-picker.mjs", "mac/index.html", "mac/locales.mjs", "mac/main.mjs", "mac/preload.cjs",
     "mac/menu-labels.json", "mac/start.mjs", "mac/window.css", "mac/window.mjs",
     "src/chunks.mjs", "src/convert.mjs", "src/cpf-pattern.mjs", "src/cpf.mjs",
     "src/png.mjs", "src/ppf.mjs", "src/worker.mjs",

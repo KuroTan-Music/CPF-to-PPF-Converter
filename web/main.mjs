@@ -3,7 +3,7 @@ import appearance from '../app/appearance.json';
 import { createAppearancePicker } from '../app/appearance.mjs';
 import { selectLocale } from '../mac/locales.mjs';
 import webLocales from './locales.json';
-import { deleteFiles, loadFiles, openQueue, saveFiles } from './queue-store.mjs';
+import { clearFiles, deleteFiles, loadFiles, openQueue, saveFiles } from './queue-store.mjs';
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
 const rows = [];
@@ -20,7 +20,10 @@ let notice;
 let database;
 let updatingQueue = true;
 let storageError = false;
+let syncPending = false;
+const queueChannel = new BroadcastChannel('cpf-converter-queue');
 const sourceErrors = new Set(['read', 'invalidPack', 'worker']);
+const isFailed = row => sourceErrors.has(row.code);
 
 const appearancePicker = createAppearancePicker(ui.appearance, appearance, theme, mode => {
   applyAppearance(mode);
@@ -46,7 +49,8 @@ function setLanguage() {
   ui.language.setAttribute('aria-label', labels.language);
   for (const [id, key] of Object.entries({
     privacy: 'privacy', add: 'add', 'drop-hint': 'drop', 'queue-heading': 'list', clear: 'clearList',
-    empty: 'empty', convert: 'convert', cancel: 'cancelBatch', credit: 'credit',
+    empty: 'empty', convert: 'convert', cancel: 'cancelBatch', credit: 'credit', retry: 'retry',
+    'error-details': 'errorDetails', 'diagnostics-title': 'errorDetails', 'diagnostics-close': 'close',
   })) ui[id].textContent = labels[key];
   appearancePicker.updateLabels(appearance.labels[id]);
   ui.input.setAttribute('aria-label', labels.add);
@@ -59,7 +63,12 @@ function updateControls() {
   ui.input.disabled = locked;
   ui.add.setAttribute('aria-disabled', String(locked));
   ui.clear.disabled = locked || !rows.length;
-  ui.convert.disabled = locked || !rows.some(row => row.code === 'queued');
+  const hasFailed = rows.some(isFailed);
+  ui.convert.disabled = locked || !rows.length;
+  ui.retry.hidden = !hasFailed;
+  ui.retry.disabled = locked;
+  ui['error-details'].hidden = !hasFailed;
+  ui['error-details'].disabled = locked;
   ui.cancel.hidden = !batch;
   ui.empty.hidden = updatingQueue || rows.length > 0;
   for (const row of rows) row.remove.disabled = locked;
@@ -72,7 +81,7 @@ function updateRow(row) {
   const failed = sourceErrors.has(row.code);
   const status = failed ? labels.failed : labels[row.code];
   const details = [status];
-  if (row.summary) {
+  if (row.summary && row.code !== 'converting') {
     details.push(format(labels.itemSummary, row.summary.title, row.summary.items));
     if (row.summary.waveSizeWarnings) details.push(format(labels.warningDetail, row.summary.waveSizeWarnings));
   } else if (failed) {
@@ -110,21 +119,76 @@ function renderFile(file, id) {
   description.append(name, status, diagnostic);
   item.append(description, actions);
   ui.files.append(item);
-  rows.push(row);
   updateRow(row);
+  return row;
+}
+
+function detachRow(row) {
+  if (row.download.hasAttribute('href')) URL.revokeObjectURL(row.download.href);
+  row.item.remove();
+}
+
+async function reconcileQueue() {
+  const saved = await loadFiles(database);
+  const existing = new Map(rows.filter(row => row.id !== undefined).map(row => [row.id, row]));
+  const ids = new Set(saved.map(row => row.id));
+  let changed = false;
+  for (const [id, row] of existing) {
+    if (ids.has(id)) continue;
+    detachRow(row);
+    changed = true;
+  }
+  const synced = saved.map(({ file, id }) => {
+    if (existing.has(id)) return existing.get(id);
+    changed = true;
+    return renderFile(file, id);
+  });
+  synced.push(...rows.filter(row => row.id === undefined));
+  for (const [index, row] of synced.entries()) {
+    const current = ui.files.children[index];
+    if (current !== row.item) ui.files.insertBefore(row.item, current ?? null);
+  }
+  rows.length = 0;
+  rows.push(...synced);
+  if (changed) notice = undefined;
+  storageError = false;
+}
+
+function unlockQueue() {
+  updatingQueue = false;
+  updateControls();
+  void syncQueue();
+}
+
+async function syncQueue() {
+  if (!syncPending || !database || updatingQueue || batch) return;
+  syncPending = false;
+  updatingQueue = true;
+  updateControls();
+  try {
+    await reconcileQueue();
+  } catch {
+    storageError = true;
+  } finally {
+    unlockQueue();
+  }
+}
+
+function requestSync() {
+  syncPending = true;
+  void syncQueue();
 }
 
 async function restoreQueue() {
   try {
     database = await openQueue();
-    for (const { file, id } of await loadFiles(database)) renderFile(file, id);
+    await reconcileQueue();
   } catch {
     database?.close();
     database = undefined;
     storageError = true;
   } finally {
-    updatingQueue = false;
-    updateControls();
+    unlockQueue();
   }
 }
 
@@ -144,16 +208,17 @@ async function addFiles(files) {
     try {
       ids = await saveFiles(database, inputs);
       storageError = false;
+      queueChannel.postMessage('changed');
+      syncPending = true;
     } catch {
       storageError = true;
     }
   }
-  inputs.forEach((file, index) => renderFile(file, ids[index]));
-  updatingQueue = false;
-  updateControls();
+  inputs.forEach((file, index) => rows.push(renderFile(file, ids[index])));
+  unlockQueue();
 }
 
-async function removeFiles(selected) {
+async function removeFiles(selected, all = false) {
   if (batch || updatingQueue) return;
   const moveFocus = selected.some(row => row.item.contains(document.activeElement));
   const index = rows.indexOf(selected[0]);
@@ -162,10 +227,13 @@ async function removeFiles(selected) {
   updateControls();
   try {
     const savedIds = selected.flatMap(row => row.id === undefined ? [] : [row.id]);
-    if (savedIds.length) await deleteFiles(database, savedIds);
+    if (database && (all || savedIds.length)) {
+      if (all) await clearFiles(database);
+      else await deleteFiles(database, savedIds);
+      queueChannel.postMessage('changed');
+    }
     for (const row of selected) {
-      if (row.download.hasAttribute('href')) URL.revokeObjectURL(row.download.href);
-      row.item.remove();
+      detachRow(row);
       rows.splice(rows.indexOf(row), 1);
     }
     notice = undefined;
@@ -173,8 +241,7 @@ async function removeFiles(selected) {
   } catch {
     storageError = true;
   } finally {
-    updatingQueue = false;
-    updateControls();
+    unlockQueue();
     if (moveFocus) {
       const focusRow = selected[0].item.isConnected ? selected[0] : neighbor;
       (focusRow?.item.isConnected ? focusRow.remove : ui.input).focus();
@@ -188,40 +255,54 @@ function finish(cancelled = false) {
   batch = undefined;
   notice = { key: cancelled ? 'cancelledSummary' : 'finished', values: [run.success, run.rows.length] };
   updateControls();
+  void syncQueue();
 }
 
-function next() {
+function next(dispatch) {
   const row = batch.rows[batch.index];
   if (!row) {
     finish();
     return;
   }
+  batch.previousCode = row.code;
   row.code = 'converting';
   updateRow(row);
   updateControls();
-  batch.worker.postMessage(row.file);
+  dispatch(row.file);
 }
 
-function start() {
+function start(retry = false) {
   if (batch || updatingQueue) return;
-  const pending = rows.filter(row => row.code === 'queued');
+  const pending = retry ? rows.filter(isFailed) : [...rows];
   if (!pending.length) return;
   const run = { rows: pending, index: 0, success: 0 };
   batch = run;
-  function workerFailed() {
+  function workerFailed(detail) {
+    if (batch !== run) return;
     const row = run.rows[run.index];
     row.code = 'worker';
+    row.detail = detail || undefined;
+    clearOutput(row);
     updateRow(row);
     finish();
+  }
+  function dispatch(file) {
+    try {
+      run.worker.postMessage(file);
+    } catch (error) {
+      workerFailed(error.message);
+    }
   }
   try {
     const worker = new Worker(new URL('./worker.js', import.meta.url));
     run.worker = worker;
-    worker.onerror = () => { if (batch === run) workerFailed(); };
-    worker.onmessageerror = worker.onerror;
+    worker.onerror = event => workerFailed(event.message);
+    worker.onmessageerror = () => workerFailed();
     worker.onmessage = ({ data }) => {
       if (batch !== run) return;
       const row = run.rows[run.index];
+      clearOutput(row);
+      row.detail = data.detail;
       if (data.summary) {
         row.summary = data.summary;
         row.code = data.summary.waveSizeWarnings ? 'warning' : 'success';
@@ -232,16 +313,22 @@ function start() {
         run.success++;
       } else {
         row.code = data.code;
-        row.detail = data.detail;
       }
       updateRow(row);
       run.index++;
-      next();
+      next(dispatch);
     };
-    next();
-  } catch {
-    workerFailed();
+    next(dispatch);
+  } catch (error) {
+    workerFailed(error.message);
   }
+}
+
+function clearOutput(row) {
+  if (row.download.hasAttribute('href')) URL.revokeObjectURL(row.download.href);
+  row.download.removeAttribute('href');
+  row.download.hidden = true;
+  row.summary = undefined;
 }
 
 for (const entry of locales) {
@@ -288,13 +375,33 @@ ui.drop.addEventListener('drop', event => {
     updateControls();
   }
 });
-ui.clear.addEventListener('click', () => void removeFiles([...rows]));
-ui.convert.addEventListener('click', start);
+ui.clear.addEventListener('click', () => void removeFiles([...rows], true));
+ui.convert.addEventListener('click', () => start());
+ui.retry.addEventListener('click', () => start(true));
+ui['error-details'].addEventListener('click', () => {
+  const details = rows.filter(isFailed).map(row => {
+    const section = document.createElement('article');
+    const name = document.createElement('strong');
+    const diagnostic = document.createElement('pre');
+    name.dir = 'auto';
+    name.textContent = row.file.name;
+    diagnostic.textContent = row.detail || labels[row.code];
+    section.append(name, diagnostic);
+    return section;
+  });
+  ui['diagnostics-list'].replaceChildren(...details);
+  ui.diagnostics.showModal();
+});
 ui.cancel.addEventListener('click', () => {
   const row = batch.rows[batch.index];
-  row.code = 'queued';
+  row.code = batch.previousCode;
   updateRow(row);
   finish(true);
+});
+queueChannel.addEventListener('message', requestSync);
+window.addEventListener('pageshow', requestSync);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) requestSync();
 });
 applyAppearance(appearancePicker.mode);
 setLanguage();

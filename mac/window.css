@@ -101,7 +101,8 @@ tbody tr.selected { background: var(--Selection); }
 .status.success { color: var(--Success); }
 .status.warning { color: var(--Warning); }
 .status.error { color: var(--Error); }
-.batch { flex: 1; color: var(--Muted); align-self: center; }
+footer { flex-wrap: wrap; }
+.batch { flex: 1; min-inline-size: 0; color: var(--Muted); align-self: center; overflow-wrap: anywhere; }
 progress { display: block; width: 100%; height: 5px; margin-block-start: 5px; accent-color: var(--Accent); }
 progress[hidden] { display: none; }
 #convert { min-width: 106px; }
@@ -129,3 +130,20 @@ dialog pre {
   overflow: auto;
 }
 dialog button { display: block; margin-inline-start: auto; }
+#folder-picker { width: min(680px, calc(100vw - 40px)); max-block-size: calc(100vh - 40px); }
+#folder-picker button { margin-inline-start: 0; }
+.folder-nav, #folder-picker-path-form, #new-folder-form, .folder-picker-actions { display: flex; gap: 6px; align-items: center; }
+#folder-picker-path-form { flex: 1; min-inline-size: 0; }
+#folder-picker-path, #new-folder-name { flex: 1; min-inline-size: 0; }
+#folder-search { inline-size: 100%; margin-block-start: 8px; }
+#folder-entries {
+  list-style: none; margin-block: 8px; padding: 4px; block-size: clamp(90px, 31vh, 260px); overflow: auto;
+  background: var(--Panel); border: 1px solid var(--Line); border-radius: 6px;
+}
+#folder-entries button { inline-size: 100%; min-block-size: 32px; text-align: start; overflow-wrap: anywhere; border: 0; background: transparent; }
+#folder-entries button:hover:not(:disabled), #folder-entries button:focus-visible { background: var(--Hover); }
+#new-folder-form[hidden] { display: none; }
+#folder-picker-status { color: var(--Error); margin-block: 8px; }
+#folder-picker-status:empty { margin: 0; }
+.folder-picker-actions { margin-block-start: 12px; justify-content: end; flex-wrap: wrap; }
+#folder-new { margin-inline-end: auto; }

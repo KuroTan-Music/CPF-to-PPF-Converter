@@ -28,7 +28,7 @@ $reader = New-Object System.Xml.XmlNodeReader $design
 try { $window = [Windows.Markup.XamlReader]::Load($reader) } finally { $reader.Close() }
 $productTitle = $window.Title
 $view = @{}
-foreach ($name in @('Language', 'Theme', 'ThemeMenu', 'ThemeChoices', 'Files', 'Add', 'Remove', 'ClearList', 'OutputLabel', 'Destination', 'Browse', 'Convert', 'ErrorDetails', 'BatchStatus', 'Progress')) {
+foreach ($name in @('Language', 'Theme', 'ThemeMenu', 'ThemeChoices', 'Files', 'Add', 'Remove', 'ClearList', 'OutputLabel', 'Destination', 'Browse', 'Convert', 'ErrorDetails', 'Retry', 'BatchStatus', 'Progress')) {
     $view[$name] = $window.FindName($name)
 }
 
@@ -59,9 +59,13 @@ function Update-Controls {
     $view.Remove.IsEnabled = $idle -and $view.Files.SelectedItems.Count -gt 0
     $view.ClearList.IsEnabled = $idle -and $table.Rows.Count -gt 0
     $view.Browse.IsEnabled = $idle
+    $hasFailures = $table.Select('IsError = true').Count -gt 0
+    $view.Retry.Visibility = if ($hasFailures) { 'Visible' } else { 'Collapsed' }
+    $view.Retry.IsEnabled = $false
     if ($idle) {
         $view.Convert.Content = $language.convert
         $view.Convert.IsEnabled = $node -and $table.Rows.Count -gt 0 -and [IO.Directory]::Exists($view.Destination.Text)
+        $view.Retry.IsEnabled = $hasFailures -and $view.Convert.IsEnabled
         $view.ErrorDetails.Content = $language.errorDetails
         $view.ErrorDetails.IsEnabled = $view.Files.SelectedItems.Count -eq 1 -and
             -not [string]::IsNullOrWhiteSpace($view.Files.SelectedItem.Row['Diagnostic'])
@@ -361,6 +365,7 @@ function Set-Language {
     $view.ClearList.Content = $language.clearList
     $view.OutputLabel.Content = $language.output
     $view.Browse.Content = $language.browse
+    $view.Retry.Content = $language.retry
     $view.Files.Columns[0].Header = $language.files
     $view.Files.Columns[1].Header = $language.status
     $view.Files.Columns[2].Header = $language.detail
@@ -487,9 +492,13 @@ function Invoke-BatchStep {
 }
 
 function Start-Batch {
-    if (-not $view.Convert.IsEnabled) { return }
+    param([switch]$Retry)
+
+    if ($null -ne $script:run -or -not $view.Convert.IsEnabled) { return }
+    $rows = @(if ($Retry) { $table.Select('IsError = true') } else { $table.Select() })
+    if (-not $rows.Count) { return }
     $script:run = @{
-        Rows = @($table.Select())
+        Rows = $rows
         Destination = $view.Destination.Text
         Index = 0
         Success = 0
@@ -635,6 +644,7 @@ $view.ErrorDetails.Add_Click({
     $dialog.Owner = $window
     [void]$dialog.ShowDialog()
 })
+$view.Retry.Add_Click({ Start-Batch -Retry })
 $view.Convert.Add_Click({
     if ($null -ne $script:run) {
         if ($view.Convert.IsEnabled) { Request-BatchInterruption 'cancel' }

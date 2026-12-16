@@ -51,6 +51,10 @@ li pre { white-space: pre-wrap; margin: .4rem 0; }
 li a { align-self: center; color: var(--Focus); font-weight: 600; }
 #status:empty, #storage-status:empty { margin: 0; }
 #storage-status { color: var(--Error); }
+#diagnostics { background: var(--Panel); color: var(--Ink); border: 1px solid var(--Line); border-radius: 12px; max-inline-size: min(40rem, calc(100% - 2rem)); max-block-size: 80vh; }
+#diagnostics::backdrop { background: #0007; }
+#diagnostics article { margin-block: 1rem; overflow-wrap: anywhere; }
+#diagnostics pre { white-space: pre-wrap; }
 @media (max-width: 520px) {
   li { grid-template-columns: minmax(0, 1fr); }
   .row-actions { justify-content: flex-start; }

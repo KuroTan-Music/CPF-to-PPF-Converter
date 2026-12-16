@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const workerFile = fileURLToPath(new URL('../src/worker.mjs', import.meta.url));
 const isCpf = path => typeof path === 'string' && isAbsolute(path) && extname(path).toLowerCase() === '.cpf';
+const failures = new Set(['read', 'invalidPack', 'worker', 'write']);
 
 export function startWorker(input, stagingPath) {
   const child = spawn(process.execPath, [workerFile, input, stagingPath], {
@@ -84,7 +85,7 @@ export class Conversions {
       lastBatch: this.lastBatch,
       settingsError: this.settingsError,
       run: run ? {
-        index: run.index, total: this.rows.length,
+        index: run.index, total: run.rows.length,
         canSkip: run.phase === 'converting' && !run.request && !!run.worker,
         canCancel: run.phase === 'converting' && !['cancel', 'exit'].includes(run.request),
       } : null,
@@ -174,10 +175,19 @@ export class Conversions {
     this.update();
   }
 
-  start() {
+  start(retry = false) {
     if (this.run || this.rows.length === 0 || !this.destination) return;
-    this.rows = this.rows.map(({ name, path }) => ({ name, path, code: 'queued' }));
-    const run = { index: 0, success: 0, request: null, worker: null, phase: 'converting', prompt: null };
+    const rows = retry ? this.rows.filter(row => failures.has(row.code)) : this.rows;
+    if (!rows.length) return;
+    for (const row of rows) {
+      row.code = 'queued';
+      delete row.diagnostic;
+      delete row.title;
+      delete row.items;
+      delete row.warnings;
+      delete row.outputName;
+    }
+    const run = { rows, index: 0, success: 0, request: null, worker: null, phase: 'converting', prompt: null };
     this.run = run;
     this.lastBatch = null;
     run.done = this.convertBatch(run);
@@ -209,7 +219,7 @@ export class Conversions {
 
   async convertBatch(run) {
     try {
-      for (const [index, row] of this.rows.entries()) {
+      for (const [index, row] of run.rows.entries()) {
         if (run.request) break;
         run.index = index;
         run.phase = 'converting';
@@ -262,12 +272,12 @@ export class Conversions {
         }
       }
       if (run.request === 'cancel') {
-        for (const row of this.rows) {
+        for (const row of run.rows) {
           if (row.code === 'queued' || row.code === 'converting') row.code = 'cancelled';
         }
       }
     } finally {
-      this.lastBatch = { success: run.success, total: this.rows.length, cancelled: run.request === 'cancel' };
+      this.lastBatch = { success: run.success, total: run.rows.length, cancelled: run.request === 'cancel' };
       this.run = null;
       await this.persist();
       this.update();

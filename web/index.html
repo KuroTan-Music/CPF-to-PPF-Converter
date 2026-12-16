@@ -42,6 +42,8 @@
         <p id="status" role="status"></p>
         <p id="storage-status" role="status"></p>
         <div class="actions">
+          <button id="error-details" type="button" hidden></button>
+          <button id="retry" type="button" hidden></button>
           <button id="convert" type="button" disabled>Convert</button>
           <button id="cancel" type="button" hidden>Cancel</button>
         </div>
@@ -50,5 +52,10 @@
     <noscript>Enable JavaScript to convert CPF files. CPF를 변환하려면 JavaScript를 활성화해 주세요.</noscript>
     <footer id="credit">Made by KuroTan</footer>
   </main>
+  <dialog id="diagnostics" aria-labelledby="diagnostics-title">
+    <h2 id="diagnostics-title"></h2>
+    <div id="diagnostics-list"></div>
+    <form method="dialog"><button type="submit" id="diagnostics-close"></button></form>
+  </dialog>
 </body>
 </html>

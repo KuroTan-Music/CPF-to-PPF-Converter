@@ -7,6 +7,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Conversions } from './conversions.mjs';
 import { forgetDroppedFiles, promisedInputs, receiveDroppedFiles } from './drop-files.mjs';
+import { createFolder, listFolders, writableFolder } from './folders.mjs';
 import { selectLocale } from './locales.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -24,6 +25,7 @@ const contentTypes = new Map([
   ['/index.html', 'text/html; charset=utf-8'],
   ['/window.css', 'text/css; charset=utf-8'],
   ['/window.mjs', 'text/javascript; charset=utf-8'],
+  ['/folder-picker.mjs', 'text/javascript; charset=utf-8'],
   ['/appearance.css', 'text/css; charset=utf-8'],
   ['/appearance.mjs', 'text/javascript; charset=utf-8'],
 ]);
@@ -116,7 +118,7 @@ async function openWindow(show, filePromisesAddon) {
   nativeTheme.themeSource = queue.theme ?? 'system';
   locale = selectLocale(locales, queue.language, app.getPreferredSystemLanguages());
   applyNativeLanguage();
-  handle('app:bootstrap', () => ({ locales, themes, appearance, theme: queue.theme, locale: locale.id, version, state: withImports(queue.snapshot()) }));
+  handle('app:bootstrap', () => ({ locales, themes, appearance, theme: queue.theme, home: app.getPath('home'), locale: locale.id, version, state: withImports(queue.snapshot()) }));
   handle('app:language', id => {
     const selected = locales.find(entry => entry.id === id);
     if (!selected) return;
@@ -137,13 +139,16 @@ async function openWindow(show, filePromisesAddon) {
     });
     if (!result.canceled) queue.add(result.filePaths);
   });
-  handle('queue:choose-output', async () => {
-    if (queue.run) return;
-    const result = await dialog.showOpenDialog(window, {
-      title: locale.chooseOutput, buttonLabel: locale.output, defaultPath: queue.destination || undefined,
-      properties: ['openDirectory', 'createDirectory'],
-    });
-    if (!result.canceled) await queue.setDestination(result.filePaths[0]);
+  handle('folder:list', listFolders);
+  handle('folder:create', (path, name) => {
+    if (queue.run || finalizing) throw new Error('Folder selection is unavailable.');
+    return createFolder(path, name);
+  });
+  handle('folder:select', async path => {
+    if (queue.run || finalizing) throw new Error('Folder selection is unavailable.');
+    const destination = await writableFolder(path);
+    if (queue.run || finalizing) throw new Error('Folder selection is unavailable.');
+    await queue.setDestination(destination);
   });
   function enqueueDrops(files, fromPromise = false) {
     if (finalizing || queue.run || !Array.isArray(files)) return false;
@@ -164,12 +169,14 @@ async function openWindow(show, filePromisesAddon) {
     if (Array.isArray(paths)) queue.remove(paths.filter(path => typeof path === 'string'));
   });
   handle('queue:clear', () => queue.remove(queue.rows.map(row => row.path)));
-  handle('queue:start', () => {
+  function startConversion(retry) {
     pendingDrop = pendingDrop.then(() => {
-      if (!finalizing && nativeImports.size === 0) queue.start();
+      if (!finalizing && nativeImports.size === 0) queue.start(retry);
     });
     return pendingDrop;
-  });
+  }
+  handle('queue:start', () => startConversion(false));
+  handle('queue:retry', () => startConversion(true));
   handle('queue:skip', () => queue.interrupt('skip'));
   handle('queue:cancel', () => queue.interrupt('cancel'));
   if (process.platform === 'darwin') {

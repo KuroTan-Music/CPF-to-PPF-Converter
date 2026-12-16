@@ -31,9 +31,7 @@ async function smoke() {
   await writeFile(good, syntheticCpf('테스트 Pack12').bytes);
   await writeFile(join(destination, '02-numbered.ppf'), 'existing file');
   const choices = [];
-  dialog.showOpenDialog = async (_window, options) => ({
-    canceled: false, filePaths: options.properties.includes('openDirectory') ? [destination] : [failed, good],
-  });
+  dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [failed, good] });
   dialog.showMessageBox = async (_window, options) => {
     choices.push(options);
     return { response: 1 };
@@ -44,7 +42,7 @@ async function smoke() {
   const locales = JSON.parse(await readFile(new URL('../app/locales.json', import.meta.url), 'utf8'));
   const appearance = JSON.parse(await readFile(new URL('../app/appearance.json', import.meta.url), 'utf8'));
   const menus = JSON.parse(await readFile(new URL('../mac/menu-labels.json', import.meta.url), 'utf8'));
-  await writeFile(join(userData, 'preferences.json'), JSON.stringify({ language: 'sr-Latn', theme: 'light' }));
+  await writeFile(join(userData, 'preferences.json'), JSON.stringify({ destination: scratch, language: 'sr-Latn', theme: 'light' }));
   window = await launch({ show: false, filePromisesAddon: addon });
   const evaluate = script => window.webContents.executeJavaScript(script);
   async function chooseTheme(mode) {
@@ -67,6 +65,9 @@ async function smoke() {
     assert.equal(await evaluate('document.documentElement.lang'), locale.id);
     assert.equal(await evaluate('document.documentElement.dir'), ['ar', 'fa'].includes(locale.id) ? 'rtl' : 'ltr');
     assert.equal(await evaluate('document.querySelector("#add").textContent'), locale.add);
+    assert.equal(await evaluate('document.querySelector("#folder-search").placeholder'), locale.folderSearch);
+    assert.equal(await evaluate('document.querySelector("#folder-new").textContent'), locale.newFolder);
+    assert.equal(await evaluate('document.querySelector("#folder-cancel").textContent'), locale.cancelBatch);
     assert.equal(Menu.getApplicationMenu().items[2].label, menus[locale.id].window);
     for (const theme of ['dark', 'light']) {
       await chooseTheme(theme);
@@ -98,7 +99,28 @@ async function smoke() {
   assert.equal(await evaluate('document.documentElement.dir'), 'rtl');
   await evaluate('document.querySelector("#language").value = "en"; document.querySelector("#language").dispatchEvent(new Event("change"))');
 
-  await evaluate('document.querySelector("#browse").click(); document.querySelector("#add").click()');
+  await evaluate('document.querySelector("#browse").click()');
+  await until(() => evaluate('!document.querySelector("#folder-new").disabled && document.querySelector("#folder-picker").open'));
+  await evaluate(`{
+    document.querySelector('#folder-new').click();
+    document.querySelector('#new-folder-name').value = 'Smoke folder';
+    document.querySelector('#new-folder-form').requestSubmit();
+  }`);
+  await until(() => evaluate('document.querySelector("#folder-picker-path").value.endsWith("/Smoke folder")'));
+  await evaluate('document.querySelector("#folder-up").click()');
+  await until(() => evaluate('!document.querySelector("#folder-search").disabled'));
+  await evaluate(`{
+    const search = document.querySelector('#folder-search');
+    search.value = 'output';
+    search.dispatchEvent(new Event('input'));
+    const folders = document.querySelectorAll('#folder-entries button');
+    if (folders.length !== 1 || folders[0].textContent !== 'output') throw new Error('Folder search did not filter the list');
+    folders[0].click();
+  }`);
+  await until(() => evaluate('document.querySelector("#folder-picker-path").value.endsWith("/output") && !document.querySelector("#folder-select").disabled'));
+  await evaluate('document.querySelector("#folder-select").click()');
+  await until(() => evaluate('!document.querySelector("#folder-picker").open'));
+  await evaluate('document.querySelector("#add").click()');
   await until(() => evaluate('document.querySelectorAll("#files tr").length === 2 && !document.querySelector("#convert").disabled'));
   await until(async () => {
     const remembered = JSON.parse(await readFile(join(userData, 'preferences.json'), 'utf8').catch(() => '{}'));
@@ -115,7 +137,16 @@ async function smoke() {
   await evaluate('document.querySelector("#files input").click(); document.querySelector("#details").click()');
   assert.match(await evaluate('document.querySelector("#diagnostic-text").textContent'), /404\.APCp/);
   assert.equal(await evaluate('document.querySelector("#diagnostic").open'), true);
-  await evaluate('document.querySelector("#diagnostic").close(); document.querySelector("#clear").click()');
+  await evaluate('document.querySelector("#diagnostic").close()');
+  assert.equal(await evaluate('!document.querySelector("#retry").hidden && !document.querySelector("#retry").disabled'), true);
+  await writeFile(failed, syntheticCpf('Recovered CPF').bytes);
+  await evaluate('document.querySelector("#retry").click()');
+  await until(() => evaluate('document.querySelector("#batch-status").textContent === "Converted 1 of 1"'));
+  assert.equal(choices.length, 1, 'retry does not launch a duplicate-output prompt for previously converted files');
+  assert.equal(validatePpf(await readFile(join(destination, '01-invalid.ppf'))).items, 2);
+  assert.match(await evaluate('document.querySelector("#files tr:last-child").textContent'), /02-numbered \(1\)\.ppf/);
+  assert.equal(await evaluate('document.querySelector("#retry").hidden'), true);
+  await evaluate('document.querySelector("#clear").click()');
   await until(() => evaluate('document.querySelectorAll("#files tr").length === 0'));
   const packedBytes = [...syntheticCpf('Dropped CPF').bytes];
   await evaluate(`{

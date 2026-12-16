@@ -6,6 +6,9 @@ Changes in CPF to PPF Converter versions 1.0.0 through 1.0.7.
 
 ## 1.0.7
 
+- The web app synchronizes CPF additions, removals, and clearing the list across tabs in the same browser profile.
+- Added **Retry failed files** between **Error details** and **Convert** on Windows, macOS, and the web. Retry runs only failed entries and preserves successful results. **Convert** processes the full list.
+- The Mac save-folder picker uses the app’s language for folder search, new folder, and cancel.
 - Windows, macOS, and the web now share an icon menu for **System**, **Light**, and **Dark**. Hover over the monitor, sun, or moon to see the mode name. Each app remembers your choice, and System mode follows changes to the operating system’s appearance.
 - The web app uses the desktop color palette and places the appearance and language controls below the title on the right in left-to-right layouts.
 - Added **Remove** beside each CPF. Removing one file or clearing the list deletes the browser's local copies.

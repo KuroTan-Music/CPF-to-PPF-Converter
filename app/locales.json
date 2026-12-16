@@ -46,7 +46,13 @@
     "errorDetails": "Error details",
     "close": "Close",
     "credit": "Made By {0}",
-    "importing": "Receiving CPF files…"
+    "importing": "Receiving CPF files…",
+    "retry": "Retry failed files",
+    "folderSearch": "Search folders",
+    "newFolder": "New folder",
+    "parentFolder": "Parent folder",
+    "homeFolder": "Home folder",
+    "folderError": "The folder could not be opened or created."
   },
   {
     "id": "de",
@@ -95,7 +101,13 @@
     "errorDetails": "Fehlerdetails",
     "close": "Schließen",
     "credit": "Von {0}",
-    "importing": "CPF-Dateien werden übernommen…"
+    "importing": "CPF-Dateien werden übernommen…",
+    "retry": "Fehlgeschlagene erneut versuchen",
+    "folderSearch": "Ordner suchen",
+    "newFolder": "Neuer Ordner",
+    "parentFolder": "Übergeordneter Ordner",
+    "homeFolder": "Benutzerordner",
+    "folderError": "Der Ordner konnte nicht geöffnet oder erstellt werden."
   },
   {
     "id": "fr",
@@ -144,7 +156,13 @@
     "errorDetails": "Détails de l’erreur",
     "close": "Fermer",
     "credit": "Créé par {0}",
-    "importing": "Réception des fichiers CPF…"
+    "importing": "Réception des fichiers CPF…",
+    "retry": "Réessayer les fichiers en échec",
+    "folderSearch": "Rechercher des dossiers",
+    "newFolder": "Nouveau dossier",
+    "parentFolder": "Dossier parent",
+    "homeFolder": "Dossier personnel",
+    "folderError": "Impossible d’ouvrir ou de créer le dossier."
   },
   {
     "id": "es",
@@ -193,7 +211,13 @@
     "errorDetails": "Detalles del error",
     "close": "Cerrar",
     "credit": "Creado por {0}",
-    "importing": "Recibiendo archivos CPF…"
+    "importing": "Recibiendo archivos CPF…",
+    "retry": "Reintentar archivos fallidos",
+    "folderSearch": "Buscar carpetas",
+    "newFolder": "Nueva carpeta",
+    "parentFolder": "Carpeta superior",
+    "homeFolder": "Carpeta personal",
+    "folderError": "No se pudo abrir o crear la carpeta."
   },
   {
     "id": "it",
@@ -242,7 +266,13 @@
     "errorDetails": "Dettagli dell’errore",
     "close": "Chiudi",
     "credit": "Creato da {0}",
-    "importing": "Ricezione dei file CPF…"
+    "importing": "Ricezione dei file CPF…",
+    "retry": "Riprova i file non riusciti",
+    "folderSearch": "Cerca cartelle",
+    "newFolder": "Nuova cartella",
+    "parentFolder": "Cartella superiore",
+    "homeFolder": "Cartella utente",
+    "folderError": "Impossibile aprire o creare la cartella."
   },
   {
     "id": "zh-Hans",
@@ -291,7 +321,13 @@
     "errorDetails": "错误详情",
     "close": "关闭",
     "credit": "作者：{0}",
-    "importing": "正在接收 CPF 文件…"
+    "importing": "正在接收 CPF 文件…",
+    "retry": "重试失败文件",
+    "folderSearch": "搜索文件夹",
+    "newFolder": "新建文件夹",
+    "parentFolder": "上级文件夹",
+    "homeFolder": "个人文件夹",
+    "folderError": "无法打开或创建文件夹。"
   },
   {
     "id": "zh-Hant",
@@ -340,7 +376,13 @@
     "errorDetails": "錯誤詳細資料",
     "close": "關閉",
     "credit": "作者：{0}",
-    "importing": "正在接收 CPF 檔案…"
+    "importing": "正在接收 CPF 檔案…",
+    "retry": "重試失敗檔案",
+    "folderSearch": "搜尋資料夾",
+    "newFolder": "新增資料夾",
+    "parentFolder": "上層資料夾",
+    "homeFolder": "個人資料夾",
+    "folderError": "無法開啟或建立資料夾。"
   },
   {
     "id": "ja",
@@ -389,7 +431,13 @@
     "errorDetails": "エラーの詳細",
     "close": "閉じる",
     "credit": "制作：{0}",
-    "importing": "CPF ファイルを受信しています…"
+    "importing": "CPF ファイルを受信しています…",
+    "retry": "失敗したファイルを再試行",
+    "folderSearch": "フォルダーを検索",
+    "newFolder": "新規フォルダー",
+    "parentFolder": "親フォルダー",
+    "homeFolder": "ホームフォルダー",
+    "folderError": "フォルダーを開くか作成できませんでした。"
   },
   {
     "id": "ko",
@@ -438,7 +486,13 @@
     "errorDetails": "오류 상세 보기",
     "close": "닫기",
     "credit": "제작 {0}",
-    "importing": "CPF 파일을 가져오는 중…"
+    "importing": "CPF 파일을 가져오는 중…",
+    "retry": "다시 시도",
+    "folderSearch": "폴더 검색",
+    "newFolder": "새 폴더",
+    "parentFolder": "상위 폴더",
+    "homeFolder": "홈 폴더",
+    "folderError": "폴더를 열거나 만들 수 없습니다."
   },
   {
     "id": "ar",
@@ -487,7 +541,13 @@
     "errorDetails": "تفاصيل الخطأ",
     "close": "إغلاق",
     "credit": "إعداد {0}",
-    "importing": "جارٍ استلام ملفات CPF…"
+    "importing": "جارٍ استلام ملفات CPF…",
+    "retry": "إعادة محاولة الملفات التي فشلت",
+    "folderSearch": "البحث في المجلدات",
+    "newFolder": "مجلد جديد",
+    "parentFolder": "المجلد الأصل",
+    "homeFolder": "المجلد الرئيسي",
+    "folderError": "تعذر فتح المجلد أو إنشاؤه."
   },
   {
     "id": "pt-PT",
@@ -536,7 +596,13 @@
     "errorDetails": "Detalhes do erro",
     "close": "Fechar",
     "credit": "Criado por {0}",
-    "importing": "A receber ficheiros CPF…"
+    "importing": "A receber ficheiros CPF…",
+    "retry": "Tentar novamente os ficheiros com erro",
+    "folderSearch": "Pesquisar pastas",
+    "newFolder": "Nova pasta",
+    "parentFolder": "Pasta superior",
+    "homeFolder": "Pasta pessoal",
+    "folderError": "Não foi possível abrir ou criar a pasta."
   },
   {
     "id": "pt-BR",
@@ -585,7 +651,13 @@
     "errorDetails": "Detalhes do erro",
     "close": "Fechar",
     "credit": "Criado por {0}",
-    "importing": "Recebendo arquivos CPF…"
+    "importing": "Recebendo arquivos CPF…",
+    "retry": "Tentar novamente os arquivos com falha",
+    "folderSearch": "Buscar pastas",
+    "newFolder": "Nova pasta",
+    "parentFolder": "Pasta superior",
+    "homeFolder": "Pasta pessoal",
+    "folderError": "Não foi possível abrir ou criar a pasta."
   },
   {
     "id": "vi",
@@ -634,7 +706,13 @@
     "errorDetails": "Chi tiết lỗi",
     "close": "Đóng",
     "credit": "Thực hiện bởi {0}",
-    "importing": "Đang nhận tệp CPF…"
+    "importing": "Đang nhận tệp CPF…",
+    "retry": "Thử lại các tệp bị lỗi",
+    "folderSearch": "Tìm thư mục",
+    "newFolder": "Thư mục mới",
+    "parentFolder": "Thư mục cha",
+    "homeFolder": "Thư mục cá nhân",
+    "folderError": "Không thể mở hoặc tạo thư mục."
   },
   {
     "id": "id",
@@ -683,7 +761,13 @@
     "errorDetails": "Rincian kesalahan",
     "close": "Tutup",
     "credit": "Dibuat oleh {0}",
-    "importing": "Menerima file CPF…"
+    "importing": "Menerima file CPF…",
+    "retry": "Coba lagi file yang gagal",
+    "folderSearch": "Cari folder",
+    "newFolder": "Folder baru",
+    "parentFolder": "Folder induk",
+    "homeFolder": "Folder beranda",
+    "folderError": "Folder tidak dapat dibuka atau dibuat."
   },
   {
     "id": "ru",
@@ -732,7 +816,13 @@
     "errorDetails": "Подробности ошибки",
     "close": "Закрыть",
     "credit": "Автор: {0}",
-    "importing": "Получение файлов CPF…"
+    "importing": "Получение файлов CPF…",
+    "retry": "Повторить для файлов с ошибкой",
+    "folderSearch": "Поиск папок",
+    "newFolder": "Новая папка",
+    "parentFolder": "Родительская папка",
+    "homeFolder": "Домашняя папка",
+    "folderError": "Не удалось открыть или создать папку."
   },
   {
     "id": "tr",
@@ -781,7 +871,13 @@
     "errorDetails": "Hata ayrıntıları",
     "close": "Kapat",
     "credit": "Yapımcı: {0}",
-    "importing": "CPF dosyaları alınıyor…"
+    "importing": "CPF dosyaları alınıyor…",
+    "retry": "Başarısız dosyaları yeniden dene",
+    "folderSearch": "Klasör ara",
+    "newFolder": "Yeni klasör",
+    "parentFolder": "Üst klasör",
+    "homeFolder": "Ana klasör",
+    "folderError": "Klasör açılamadı veya oluşturulamadı."
   },
   {
     "id": "ro",
@@ -830,7 +926,13 @@
     "errorDetails": "Detalii despre eroare",
     "close": "Închide",
     "credit": "Creat de {0}",
-    "importing": "Se primesc fișierele CPF…"
+    "importing": "Se primesc fișierele CPF…",
+    "retry": "Reîncearcă fișierele eșuate",
+    "folderSearch": "Caută dosare",
+    "newFolder": "Dosar nou",
+    "parentFolder": "Dosar părinte",
+    "homeFolder": "Dosar personal",
+    "folderError": "Dosarul nu a putut fi deschis sau creat."
   },
   {
     "id": "fa",
@@ -879,7 +981,13 @@
     "errorDetails": "جزئیات خطا",
     "close": "بستن",
     "credit": "ساختهٔ {0}",
-    "importing": "در حال دریافت فایل‌های CPF…"
+    "importing": "در حال دریافت فایل‌های CPF…",
+    "retry": "تلاش دوباره برای فایل‌های ناموفق",
+    "folderSearch": "جست‌وجوی پوشه‌ها",
+    "newFolder": "پوشهٔ جدید",
+    "parentFolder": "پوشهٔ بالادست",
+    "homeFolder": "پوشهٔ خانه",
+    "folderError": "باز کردن یا ساختن پوشه ممکن نبود."
   },
   {
     "id": "pl",
@@ -928,7 +1036,13 @@
     "errorDetails": "Szczegóły błędu",
     "close": "Zamknij",
     "credit": "Autor: {0}",
-    "importing": "Odbieranie plików CPF…"
+    "importing": "Odbieranie plików CPF…",
+    "retry": "Ponów dla plików z błędem",
+    "folderSearch": "Szukaj folderów",
+    "newFolder": "Nowy folder",
+    "parentFolder": "Folder nadrzędny",
+    "homeFolder": "Folder domowy",
+    "folderError": "Nie można otworzyć ani utworzyć folderu."
   },
   {
     "id": "el",
@@ -977,7 +1091,13 @@
     "errorDetails": "Λεπτομέρειες σφάλματος",
     "close": "Κλείσιμο",
     "credit": "Δημιουργός: {0}",
-    "importing": "Λήψη αρχείων CPF…"
+    "importing": "Λήψη αρχείων CPF…",
+    "retry": "Επανάληψη για αρχεία με σφάλμα",
+    "folderSearch": "Αναζήτηση φακέλων",
+    "newFolder": "Νέος φάκελος",
+    "parentFolder": "Γονικός φάκελος",
+    "homeFolder": "Προσωπικός φάκελος",
+    "folderError": "Δεν ήταν δυνατό να ανοιχτεί ή να δημιουργηθεί ο φάκελος."
   },
   {
     "id": "hi",
@@ -1026,7 +1146,13 @@
     "errorDetails": "त्रुटि का विवरण",
     "close": "बंद करें",
     "credit": "निर्माता: {0}",
-    "importing": "CPF फ़ाइलें प्राप्त हो रही हैं…"
+    "importing": "CPF फ़ाइलें प्राप्त हो रही हैं…",
+    "retry": "विफल फ़ाइलों की दोबारा कोशिश करें",
+    "folderSearch": "फ़ोल्डर खोजें",
+    "newFolder": "नया फ़ोल्डर",
+    "parentFolder": "ऊपरी फ़ोल्डर",
+    "homeFolder": "होम फ़ोल्डर",
+    "folderError": "फ़ोल्डर खोला या बनाया नहीं जा सका।"
   },
   {
     "id": "uk",
@@ -1075,7 +1201,13 @@
     "errorDetails": "Подробиці помилки",
     "close": "Закрити",
     "credit": "Автор: {0}",
-    "importing": "Отримання файлів CPF…"
+    "importing": "Отримання файлів CPF…",
+    "retry": "Повторити для файлів із помилкою",
+    "folderSearch": "Пошук папок",
+    "newFolder": "Нова папка",
+    "parentFolder": "Батьківська папка",
+    "homeFolder": "Домашня папка",
+    "folderError": "Не вдалося відкрити або створити папку."
   },
   {
     "id": "hu",
@@ -1124,7 +1256,13 @@
     "errorDetails": "Hiba részletei",
     "close": "Bezárás",
     "credit": "Készítette: {0}",
-    "importing": "CPF-fájlok fogadása…"
+    "importing": "CPF-fájlok fogadása…",
+    "retry": "Sikertelen fájlok újrapróbálása",
+    "folderSearch": "Mappák keresése",
+    "newFolder": "Új mappa",
+    "parentFolder": "Szülőmappa",
+    "homeFolder": "Saját mappa",
+    "folderError": "A mappát nem sikerült megnyitni vagy létrehozni."
   },
   {
     "id": "cs",
@@ -1173,7 +1311,13 @@
     "errorDetails": "Podrobnosti chyby",
     "close": "Zavřít",
     "credit": "Vytvořil {0}",
-    "importing": "Příjem souborů CPF…"
+    "importing": "Příjem souborů CPF…",
+    "retry": "Zkusit znovu soubory s chybou",
+    "folderSearch": "Hledat složky",
+    "newFolder": "Nová složka",
+    "parentFolder": "Nadřazená složka",
+    "homeFolder": "Domovská složka",
+    "folderError": "Složku se nepodařilo otevřít ani vytvořit."
   },
   {
     "id": "th",
@@ -1222,7 +1366,13 @@
     "errorDetails": "รายละเอียดข้อผิดพลาด",
     "close": "ปิด",
     "credit": "สร้างโดย {0}",
-    "importing": "กำลังรับไฟล์ CPF…"
+    "importing": "กำลังรับไฟล์ CPF…",
+    "retry": "ลองแปลงไฟล์ที่ล้มเหลวอีกครั้ง",
+    "folderSearch": "ค้นหาโฟลเดอร์",
+    "newFolder": "โฟลเดอร์ใหม่",
+    "parentFolder": "โฟลเดอร์ระดับบน",
+    "homeFolder": "โฟลเดอร์บ้าน",
+    "folderError": "ไม่สามารถเปิดหรือสร้างโฟลเดอร์ได้"
   },
   {
     "id": "nl",
@@ -1271,7 +1421,13 @@
     "errorDetails": "Foutdetails",
     "close": "Sluiten",
     "credit": "Gemaakt door {0}",
-    "importing": "CPF-bestanden ontvangen…"
+    "importing": "CPF-bestanden ontvangen…",
+    "retry": "Mislukte bestanden opnieuw proberen",
+    "folderSearch": "Mappen zoeken",
+    "newFolder": "Nieuwe map",
+    "parentFolder": "Bovenliggende map",
+    "homeFolder": "Thuismap",
+    "folderError": "De map kon niet worden geopend of gemaakt."
   },
   {
     "id": "nb",
@@ -1320,7 +1476,13 @@
     "errorDetails": "Feildetaljer",
     "close": "Lukk",
     "credit": "Laget av {0}",
-    "importing": "Mottar CPF-filer…"
+    "importing": "Mottar CPF-filer…",
+    "retry": "Prøv mislykkede filer på nytt",
+    "folderSearch": "Søk etter mapper",
+    "newFolder": "Ny mappe",
+    "parentFolder": "Overordnet mappe",
+    "homeFolder": "Hjemmemappe",
+    "folderError": "Mappen kunne ikke åpnes eller opprettes."
   },
   {
     "id": "sv",
@@ -1369,7 +1531,13 @@
     "errorDetails": "Felinformation",
     "close": "Stäng",
     "credit": "Skapad av {0}",
-    "importing": "Tar emot CPF-filer…"
+    "importing": "Tar emot CPF-filer…",
+    "retry": "Försök igen med misslyckade filer",
+    "folderSearch": "Sök efter mappar",
+    "newFolder": "Ny mapp",
+    "parentFolder": "Överordnad mapp",
+    "homeFolder": "Hemmapp",
+    "folderError": "Det gick inte att öppna eller skapa mappen."
   },
   {
     "id": "sr",
@@ -1418,7 +1586,13 @@
     "errorDetails": "Детаљи грешке",
     "close": "Затвори",
     "credit": "Аутор: {0}",
-    "importing": "Пријем CPF датотека…"
+    "importing": "Пријем CPF датотека…",
+    "retry": "Покушај поново за неуспеле датотеке",
+    "folderSearch": "Претрага фасцикли",
+    "newFolder": "Нова фасцикла",
+    "parentFolder": "Надређена фасцикла",
+    "homeFolder": "Почетна фасцикла",
+    "folderError": "Фасцикла није могла да се отвори или направи."
   },
   {
     "id": "sr-Latn",
@@ -1467,7 +1641,13 @@
     "errorDetails": "Detalji greške",
     "close": "Zatvori",
     "credit": "Autor: {0}",
-    "importing": "Prijem CPF datoteka…"
+    "importing": "Prijem CPF datoteka…",
+    "retry": "Pokušaj ponovo za neuspele datoteke",
+    "folderSearch": "Pretraga fascikli",
+    "newFolder": "Nova fascikla",
+    "parentFolder": "Nadređena fascikla",
+    "homeFolder": "Početna fascikla",
+    "folderError": "Fascikla nije mogla da se otvori ili napravi."
   },
   {
     "id": "bg",
@@ -1516,6 +1696,12 @@
     "errorDetails": "Подробности за грешката",
     "close": "Затвори",
     "credit": "Създадено от {0}",
-    "importing": "Получаване на CPF файлове…"
+    "importing": "Получаване на CPF файлове…",
+    "retry": "Повтори за неуспешните файлове",
+    "folderSearch": "Търсене на папки",
+    "newFolder": "Нова папка",
+    "parentFolder": "Родителска папка",
+    "homeFolder": "Домашна папка",
+    "folderError": "Папката не можа да бъде отворена или създадена."
   }
 ]

@@ -46,6 +46,7 @@
         <progress id="progress" hidden></progress>
       </div>
       <button type="button" id="details" disabled></button>
+      <button type="button" id="retry" hidden disabled></button>
       <button type="button" id="convert" class="primary" disabled></button>
     </footer>
   </main>
@@ -57,6 +58,31 @@
       <pre id="diagnostic-text" dir="ltr" tabindex="0"></pre>
       <button id="close-diagnostic"></button>
     </form>
+  </dialog>
+  <dialog id="folder-picker" aria-labelledby="folder-picker-title">
+    <h2 id="folder-picker-title"></h2>
+    <div class="folder-nav">
+      <button type="button" id="folder-up"><span aria-hidden="true">↑</span></button>
+      <button type="button" id="folder-home"><span aria-hidden="true">⌂</span></button>
+      <button type="button" id="folder-volumes">/Volumes</button>
+      <form id="folder-picker-path-form">
+        <input type="text" id="folder-picker-path" dir="ltr" autocomplete="off" spellcheck="false">
+        <button type="submit" id="folder-go"><span aria-hidden="true">↵</span></button>
+      </form>
+    </div>
+    <input type="search" id="folder-search">
+    <ul id="folder-entries"></ul>
+    <form id="new-folder-form" hidden>
+      <input id="new-folder-name" type="text" dir="auto" required>
+      <button type="button" id="folder-cancel-new"></button>
+      <button type="submit" id="folder-create"></button>
+    </form>
+    <p id="folder-picker-status" role="status"></p>
+    <div class="folder-picker-actions">
+      <button type="button" id="folder-new"></button>
+      <button type="button" id="folder-cancel"></button>
+      <button type="button" id="folder-select" class="primary"></button>
+    </div>
   </dialog>
 </body>
 </html>
