@@ -51,10 +51,11 @@ function readItem(decode, start) {
       // Some source packs omit EEXT for waveform entries.
       const missingWaveType = !extension && isWave && signature.toString('latin1', 12, 16) === 'APCp';
       const repairAt = missingWaveType ? fields.get('ETIT').end : undefined;
+      const isTypedWave = isWave && (repairAt !== undefined || extension?.data.equals(waveType));
       return {
         uid, bytes: end, repairAt,
         outputSize: end + (repairAt === undefined ? 0 : waveExtension.length),
-        isFinalWave: (extension?.data.equals(waveType) || repairAt !== undefined) && isWave,
+        waveName: isTypedWave ? decoder.decode(fields.get('ETIT').data) : undefined,
       };
     }
 
@@ -64,6 +65,34 @@ function readItem(decode, start) {
     offset = end;
   }
   throw new Error('CPF item metadata exceeds the supported size');
+}
+
+function repairDuplicateWaveIds(items) {
+  const usedIds = new Set(items.map(item => item.uid.toLowerCase()));
+  const seen = new Map();
+  for (const item of items) {
+    const key = item.uid.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, item.waveName ? new Set([item.waveName]) : null);
+      continue;
+    }
+
+    // UVF links use the waveform filename. Keep both payloads and change only the repeated EUID.
+    const names = seen.get(key);
+    assert.ok(item.waveName && names && !names.has(item.waveName), 'Duplicate CPF item ID');
+    names.add(item.waveName);
+    const end = key.endsWith('}') ? key.length - 1 : key.length;
+    const start = end - 12;
+    const limit = 0x1000000000000n;
+    let suffix = BigInt('0x' + key.slice(start, end));
+    let replacement;
+    do {
+      suffix = (suffix + 1n) % limit;
+      replacement = item.uid.slice(0, start) + suffix.toString(16).padStart(12, '0') + item.uid.slice(end);
+    } while (usedIds.has(replacement.toLowerCase()));
+    usedIds.add(replacement.toLowerCase());
+    item.outputUid = replacement;
+  }
 }
 
 export function readCpf(file) {
@@ -104,7 +133,6 @@ export function readCpf(file) {
     start = next + 16 + size;
   }
 
-  const seen = new Set();
   const items = [];
   while (start < body.length) {
     const wrapper = decode(start, 8);
@@ -119,22 +147,22 @@ export function readCpf(file) {
       'Invalid CPF BLOB extent');
     const end = start + (wrappedSize ?? extent);
     assert.ok(end <= body.length, 'CPF item exceeds the file');
-    assert.ok(!seen.has(item.uid), 'Duplicate CPF item ID');
-    seen.add(item.uid);
     items.push({ ...item, start });
 
     const hasFinalPadding = body.length - end === 16 && wrappedSize === undefined &&
-      item.bytes % 16 === 0 && item.isFinalWave;
+      item.bytes % 16 === 0 && item.waveName !== undefined;
     if (end === body.length || hasFinalPadding) break;
     start = end + 16;
     assert.ok(start < body.length, 'Orphan CPF item header');
   }
   assert.ok(items.length > 0, 'CPF pack has no items');
+  repairDuplicateWaveIds(items);
 
   return {
     uid, title, icon, items,
     readItemBytes(item) {
       const bytes = decode(item.start, item.bytes);
+      if (item.outputUid) bytes.write(item.outputUid, 8, item.uid.length, 'ascii');
       if (item.repairAt === undefined) return bytes;
       return Buffer.concat([
         bytes.subarray(0, item.repairAt), waveExtension, bytes.subarray(item.repairAt),

@@ -47,6 +47,41 @@ test('Mac chooses the first supported system language unless a saved choice exis
   }
 });
 
+test('Mac moves selected rows together and converts the restored queue in the displayed order', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'cpf-order-'));
+  const settingsPath = join(directory, 'settings.json');
+  const paths = ['a', 'b', 'c', 'd'].map(stem => join(directory, stem + '.cpf'));
+  const converted = [];
+  const options = {
+    settingsPath, onUpdate() {}, chooseConflict() { throw new Error('Unexpected conflict.'); },
+    makeWorker(input, staged) {
+      converted.push(input);
+      return startWorker(input, staged);
+    },
+  };
+  try {
+    for (const path of paths) await writeFile(path, syntheticCpf('Synthetic').bytes);
+    const queue = new Conversions(options);
+    await queue.setDestination(directory);
+    queue.add(paths);
+    const [a, b, c, d] = paths;
+    await queue.move([c, a], d, true);
+    await queue.move([a], a, true);
+    await queue.move([b], '/missing.cpf', false);
+    await queue.close();
+    const reopened = new Conversions(options);
+    await reopened.restore();
+    assert.deepEqual(reopened.snapshot().rows.map(row => row.path), [b, d, a, c]);
+    reopened.start();
+    await reopened.move([b], c, true);
+    await reopened.run.done;
+    assert.deepEqual(converted, [b, d, a, c]);
+    assert.equal(reopened.lastBatch.success, 4);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test('Mac imports temporary and in-memory CPF drops while keeping original files intact', async () => {
   const scratch = await mkdtemp(join(tmpdir(), 'cpf-drop-'));
   const source = join(scratch, 'From archive.CPF');

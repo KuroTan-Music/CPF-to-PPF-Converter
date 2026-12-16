@@ -2,7 +2,14 @@
 
 [한국어](CHANGELOG.ko.md)
 
-Changes in CPF to PPF Converter versions 1.0.0 through 1.0.7.
+Changes in CPF to PPF Converter versions 1.0.0 through 1.0.8.
+
+## 1.0.8
+
+- Windows, macOS, and the web now convert packs with embedded WAV and MP3 audio and UTF-8 TXT entries, preserving their original names and contents.
+- The converter keeps separately named waveforms that share an internal item ID. It assigns unique IDs in the PPF while preserving waveform data, names, and voice links.
+- Click an empty area in a Windows or macOS file-list row to toggle its selection.
+- Drag selected rows to reorder the Windows and macOS file lists before converting. The apps remember the order of queued files.
 
 ## 1.0.7
 

@@ -9,6 +9,67 @@ const midiTypes = new Set(['prs', 'sty', 'mid', 'scp', 'sst', 'pad', 'aus']);
 const waveElement = /<(waveFile|waveFilePath)>([^<]*)<\/\1>/g;
 const entities = new Map([['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"]]);
 const legacyWaveMetadata = new Set(['MARK', 'INST', 'COMT']);
+const mpeg1Bitrates = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+const mpeg2Bitrates = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+const mpeg1SampleRates = [44100, 48000, 32000];
+
+function isRiffWave(payload) {
+  if (payload.length < 12 || payload.toString('latin1', 0, 4) !== 'RIFF' ||
+      payload.readUInt32LE(4) + 8 !== payload.length || payload.toString('latin1', 8, 12) !== 'WAVE') return false;
+  let hasFormat = false;
+  let hasData = false;
+  for (let offset = 12; offset < payload.length;) {
+    if (offset + 8 > payload.length) return false;
+    const tag = payload.toString('latin1', offset, offset + 4);
+    const size = payload.readUInt32LE(offset + 4);
+    const start = offset + 8;
+    offset = start + size + (size % 2);
+    if (offset > payload.length) return false;
+    if (tag === 'fmt ') {
+      if (hasFormat || size < 16 || !payload.readUInt16LE(start) || !payload.readUInt16LE(start + 2) ||
+          !payload.readUInt32LE(start + 4) || !payload.readUInt16LE(start + 12)) return false;
+      hasFormat = true;
+    } else if (tag === 'data') {
+      if (!hasFormat || hasData || size === 0) return false;
+      hasData = true;
+    }
+  }
+  return hasFormat && hasData;
+}
+
+function isMp3(payload) {
+  let offset = 0;
+  if (payload.toString('latin1', 0, 3) === 'ID3') {
+    if (payload.length < 10 || ![2, 3, 4].includes(payload[3])) return false;
+    const size = payload.subarray(6, 10);
+    if (size.some(byte => byte > 127)) return false;
+    const footer = payload[3] === 4 && (payload[5] & 0x10) !== 0 ? 10 : 0;
+    offset = 10 + size.reduce((length, byte) => length * 128 + byte, 0) + footer;
+  }
+  const firstFrame = offset;
+  while (offset < payload.length) {
+    if (offset > firstFrame && payload.length - offset === 128 &&
+        payload.toString('latin1', offset, offset + 3) === 'TAG') return true;
+    if (offset + 4 > payload.length || payload[offset] !== 0xff || (payload[offset + 1] & 0xe6) !== 0xe2) return false;
+    const version = (payload[offset + 1] >> 3) & 3;
+    const bitrateIndex = payload[offset + 2] >> 4;
+    const rate = mpeg1SampleRates[(payload[offset + 2] >> 2) & 3];
+    const bitrate = (version === 3 ? mpeg1Bitrates : mpeg2Bitrates)[bitrateIndex];
+    if (version === 1 || !bitrate || !rate) return false;
+    const sampleRate = rate / (version === 3 ? 1 : version === 2 ? 2 : 4);
+    const padding = (payload[offset + 2] >> 1) & 1;
+    offset += Math.floor((version === 3 ? 144000 : 72000) * bitrate / sampleRate) + padding;
+  }
+  return offset > firstFrame && offset === payload.length;
+}
+
+function isUtf8Text(payload) {
+  try {
+    return !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(decoder.decode(payload));
+  } catch {
+    return false;
+  }
+}
 
 function isCompleteLegacyWave(payload, declaredSize) {
   // Older COMM/SSND waveforms can overstate the outer FORM extent by a few bytes.
@@ -73,7 +134,7 @@ export function validatePpf(bytes) {
     const fields = [...readChunks(chunk.data)];
     assert.match(fields.map(field => field.tag).join(','), /^EUID,ETIT(?:,EEXT)?(?:,EICO)?,FBIN$/,
       'Unexpected PPF item fields');
-    const uid = decoder.decode(fields[0].data);
+    const uid = decoder.decode(fields[0].data).toLowerCase();
     assert.match(uid, itemIdPattern, 'Malformed PPF item ID');
     assert.ok(!seen.has(uid), 'Duplicate PPF item ID');
     seen.add(uid);
@@ -104,6 +165,12 @@ export function validatePpf(bytes) {
       'Invalid PPF MIDI payload');
     } else if (type === 'rgt' || type === 'tsv') {
       assert.equal(payload.toString('latin1', 0, 4), type === 'rgt' ? 'SpfF' : 'TITL', 'Invalid PPF item payload');
+    } else if (type === 'wav') {
+      assert.ok(isRiffWave(payload), 'Invalid PPF WAV audio payload');
+    } else if (type === 'mp3') {
+      assert.ok(isMp3(payload), 'Invalid PPF MP3 audio payload');
+    } else if (type === 'txt') {
+      assert.ok(isUtf8Text(payload), 'Invalid PPF TXT payload');
     } else {
       throw new Error('Unsupported PPF item type: ' + (originalType || '(missing)'));
     }

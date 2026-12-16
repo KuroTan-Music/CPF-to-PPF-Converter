@@ -52,6 +52,81 @@ test('Rejects a CPF with a missing waveform and a truncated PPF', () => {
   assert.throws(() => validatePpf(ppf.subarray(0, -1)), /chunk exceeds its container/);
 });
 
+test('Preserves embedded WAV, MP3 and UTF-8 TXT items and rejects malformed payloads', () => {
+  const wav = Buffer.alloc(46);
+  wav.write('RIFF');
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); // PCM, mono, 16 bit
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(44100, 24);
+  wav.writeUInt32LE(88200, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(2, 40);
+  const mp3 = Buffer.alloc(417); // One 128 kb/s MPEG-1 Layer III frame at 44.1 kHz.
+  Buffer.from('fffb9000', 'hex').copy(mp3);
+  const txt = Buffer.from('Pack notes · 안내\r\n');
+  const contents = [wav, mp3, txt];
+  const extraItems = ['WAV', 'mp3', 'txt'].map((type, index) => ({
+    id: Buffer.from((index + 100).toString(16).padStart(32, '0')),
+    title: Buffer.from('Embedded ' + type), type, contents: contents[index],
+  }));
+  const { ppf, summary } = convertCpf(syntheticCpf('Embedded files', '123.APCp', { extraItems }).bytes);
+  assert.deepEqual(summary.counts, { uvf: 1, WAV: 1, mp3: 1, txt: 1, APCp: 1 });
+  for (const [index, blob] of [...readChunks(ppf)].slice(4, 7).entries()) {
+    const fields = [...readChunks(blob.data)];
+    assert.deepEqual(fields[1].data, extraItems[index].title);
+    assert.deepEqual(fields[2].data, Buffer.from(extraItems[index].type));
+    assert.deepEqual(fields.at(-1).data, contents[index]);
+  }
+  for (const [index, bad] of [wav.subarray(0, -1), mp3.subarray(0, -1), Buffer.from([0xff])].entries()) {
+    const item = { ...extraItems[index], contents: bad };
+    assert.throws(() => convertCpf(syntheticCpf('Invalid item', '123.APCp', { extraItems: [item] }).bytes),
+      new RegExp('Invalid PPF ' + item.type.toUpperCase()));
+  }
+});
+
+test('Renumbers duplicate waveform IDs while preserving the waves and their UVF links', () => {
+  const { wave } = syntheticCpf('Wave');
+  const otherWave = Buffer.from(wave);
+  otherWave[16] ^= 1;
+  const reserved = Buffer.from('{ad012345-0000-0000-0000-000000000003}');
+  const extraItems = [
+    { id: waveId, title: Buffer.from('124'), type: 'APCp', contents: otherWave },
+    { id: reserved, title: Buffer.from('125'), type: 'APCp', contents: wave },
+  ];
+  const reference = '123.APCp</waveFilePath><waveFilePath>124.APCp';
+  const { bytes, voice } = syntheticCpf('Repeated wave ID', reference, { extraItems });
+  const { ppf, summary } = convertCpf(bytes);
+  assert.deepEqual(convertCpf(bytes).ppf, ppf);
+  assert.equal(summary.items, 4);
+  const [voiceItem, firstWave, reservedWave, renamedWave] = [...readChunks(ppf)].slice(3)
+    .map(chunk => [...readChunks(chunk.data)]);
+  assert.deepEqual(voiceItem.at(-1).data, voice);
+  assert.deepEqual(firstWave[0].data, waveId);
+  assert.deepEqual(firstWave[1].data, Buffer.from('124'));
+  assert.deepEqual(firstWave.at(-1).data, otherWave);
+  assert.deepEqual(reservedWave[0].data, reserved);
+  assert.deepEqual(renamedWave[0].data, Buffer.from('{ad012345-0000-0000-0000-000000000004}'));
+  assert.deepEqual(renamedWave[1].data, waveName);
+  assert.deepEqual(renamedWave.at(-1).data, wave);
+});
+
+test('Rejects duplicate CPF item IDs without distinct waveform names and payload types', () => {
+  const { wave } = syntheticCpf('Wave');
+  for (const item of [
+    { id: waveId, title: waveName, type: 'APCp', contents: wave },
+    { id: waveId, title: Buffer.from('124'), type: 'txt', contents: Buffer.from('Note') },
+    { id: voiceId, title: Buffer.from('124'), type: 'APCp', contents: wave },
+  ]) {
+    assert.throws(() => convertCpf(syntheticCpf('Invalid duplicate', '123.APCp', { extraItems: [item] }).bytes),
+      /Duplicate CPF item ID/);
+  }
+});
+
 test('Converts a standalone CPF with the legacy UVF version between namespace attributes', () => {
   const { bytes, voice } = syntheticCpf('Legacy voice', '123.APCp', { legacyXml: true });
   const { ppf, summary } = convertCpf(bytes);

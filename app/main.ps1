@@ -495,7 +495,9 @@ function Start-Batch {
     param([switch]$Retry)
 
     if ($null -ne $script:run -or -not $view.Convert.IsEnabled) { return }
-    $rows = @(if ($Retry) { $table.Select('IsError = true') } else { $table.Select() })
+    $rows = @(foreach ($row in $table.Rows) {
+        if (-not $Retry -or $row['IsError'] -eq $true) { $row }
+    })
     if (-not $rows.Count) { return }
     $script:run = @{
         Rows = $rows
@@ -515,6 +517,61 @@ function Start-Batch {
     $timer.Start()
 }
 
+function Move-PackRows {
+    param([Data.DataRow[]]$Rows, [Data.DataRow]$Target, [bool]$After)
+
+    if ($script:run -or -not $Rows.Count -or $Rows -contains $Target) { return $false }
+    $moving = @($table.Rows | Where-Object { $Rows -contains $_ })
+    $targetIndex = $table.Rows.IndexOf($Target)
+    if (-not $moving.Count -or $targetIndex -lt 0) { return $false }
+    $destination = $targetIndex + [int]$After
+    foreach ($row in $moving) {
+        if ($table.Rows.IndexOf($row) -lt $targetIndex) { $destination-- }
+    }
+    $changed = $false
+    for ($index = 0; $index -lt $moving.Count; $index++) {
+        if ($table.Rows.IndexOf($moving[$index]) -ne $destination + $index) { $changed = $true; break }
+    }
+    if (-not $changed) { return $false }
+
+    $copies = @(foreach ($row in $moving) {
+        $copy = $table.NewRow()
+        $copy.ItemArray = $row.ItemArray
+        $copy
+    })
+    foreach ($row in $moving) { $table.Rows.Remove($row) }
+    $view.Files.SelectedItems.Clear()
+    foreach ($copy in $copies) {
+        $table.Rows.InsertAt($copy, $destination)
+        [void]$view.Files.SelectedItems.Add($table.DefaultView[$destination])
+        $destination++
+    }
+    Save-CurrentSettings -ReportFailure
+    return $true
+}
+
+function Find-PackRow {
+    param($Source)
+    while ($Source -is [Windows.Media.Visual]) {
+        if ($Source -is [Windows.Controls.DataGridRow]) { return $Source }
+        if ($Source -eq $view.Files) { break }
+        $Source = [Windows.Media.VisualTreeHelper]::GetParent($Source)
+    }
+}
+
+function Clear-RowInsertion {
+    if ($script:rowInsertion) {
+        $script:rowInsertion.Tag = $null
+        $script:rowInsertion = $null
+    }
+}
+
+$rowDragFormat = 'CPFToPPF.QueueRows'
+$script:rowPress = $null
+$script:draggedRows = $null
+$script:rowInsertion = $null
+$script:lastRowScroll = [DateTime]::MinValue
+
 $view.Add.Add_Click({
     $dialog = New-Object Microsoft.Win32.OpenFileDialog
     $dialog.Title = $script:locale.add
@@ -526,6 +583,29 @@ $view.Add.Add_Click({
 $view.Files.Add_PreviewDragOver({
     param($sender, $eventArgs)
     $data = $eventArgs.Data
+    if ($script:draggedRows -and $data.GetDataPresent($rowDragFormat, $false)) {
+        Clear-RowInsertion
+        $row = Find-PackRow $eventArgs.OriginalSource
+        $eventArgs.Effects = 'None'
+        if ($row -and -not $script:run -and $script:draggedRows -notcontains $row.Item.Row) {
+            $row.Tag = if ($eventArgs.GetPosition($row).Y -ge $row.ActualHeight / 2) { 'After' } else { 'Before' }
+            $script:rowInsertion = $row
+            $eventArgs.Effects = 'Move'
+        }
+        if ($row -and ([DateTime]::UtcNow - $script:lastRowScroll).TotalMilliseconds -ge 120) {
+            $edge = $eventArgs.GetPosition($sender).Y
+            $index = $row.GetIndex()
+            if ($edge -lt 54 -and $index -gt 0) {
+                $sender.ScrollIntoView($sender.Items[$index - 1])
+                $script:lastRowScroll = [DateTime]::UtcNow
+            } elseif ($edge -gt $sender.ActualHeight - 26 -and $index + 1 -lt $sender.Items.Count) {
+                $sender.ScrollIntoView($sender.Items[$index + 1])
+                $script:lastRowScroll = [DateTime]::UtcNow
+            }
+        }
+        $eventArgs.Handled = $true
+        return
+    }
     $eventArgs.Effects = if ($null -eq $script:run -and (
         $data.GetDataPresent([Windows.DataFormats]::FileDrop, $false) -or
         $data.GetDataPresent('FileGroupDescriptorW', $false) -or $data.GetDataPresent('FileGroupDescriptor', $false))) { 'Copy' } else { 'None' }
@@ -537,6 +617,14 @@ $view.Files.Add_PreviewDrop({
     $eventArgs.Effects = 'None'
     if ($null -ne $script:run) { return }
     $data = $eventArgs.Data
+    if ($script:draggedRows -and $data.GetDataPresent($rowDragFormat, $false)) {
+        Clear-RowInsertion
+        $row = Find-PackRow $eventArgs.OriginalSource
+        if ($row -and (Move-PackRows $script:draggedRows $row.Item.Row ($eventArgs.GetPosition($row).Y -ge $row.ActualHeight / 2))) {
+            $eventArgs.Effects = 'Move'
+        }
+        return
+    }
     $wideDescriptor = $data.GetDataPresent('FileGroupDescriptorW', $false)
     $virtualFiles = $wideDescriptor -or $data.GetDataPresent('FileGroupDescriptor', $false)
     $temporary = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
@@ -601,6 +689,66 @@ $view.Browse.Add_Click({
     } finally { $dialog.Dispose() }
 })
 $view.Destination.Add_TextChanged({ Update-Controls })
+$view.Files.Add_PreviewMouseLeftButtonDown({
+    param($sender, $eventArgs)
+    $script:rowPress = $null
+    if ($script:run -or [Windows.Input.Keyboard]::Modifiers -ne [Windows.Input.ModifierKeys]::None) { return }
+
+    $hit = $eventArgs.OriginalSource
+    $cell = $null
+    $overText = $false
+    while ($hit -is [Windows.Media.Visual] -and $hit -ne $sender) {
+        if ($hit -is [Windows.Controls.TextBlock]) { $overText = $true }
+        if ($hit -is [Windows.Controls.DataGridCell]) { $cell = $hit }
+        if ($hit -is [Windows.Controls.DataGridRow]) {
+            if ($hit.IsSelected) {
+                $script:rowPress = @{ Item = $hit.Item; Position = $eventArgs.GetPosition($sender); OverText = $overText }
+                if ($cell) { [void]$cell.Focus() }
+                $eventArgs.Handled = $true
+            } elseif (-not $overText) {
+                if ($cell) { [void]$cell.Focus() }
+                $hit.IsSelected = $true
+                $eventArgs.Handled = $true
+            }
+            return
+        }
+        $hit = [Windows.Media.VisualTreeHelper]::GetParent($hit)
+    }
+})
+$view.Files.Add_PreviewMouseLeftButtonUp({
+    param($sender, $eventArgs)
+    $press = $script:rowPress
+    $script:rowPress = $null
+    if (-not $press) { return }
+    $row = Find-PackRow $eventArgs.OriginalSource
+    if (-not $row -or $row.Item -ne $press.Item) { return }
+    if ($press.OverText) { $sender.SelectedItem = $press.Item }
+    else { $row.IsSelected = $false }
+    $eventArgs.Handled = $true
+})
+$view.Files.Add_PreviewMouseMove({
+    param($sender, $eventArgs)
+    if ($eventArgs.LeftButton -ne [Windows.Input.MouseButtonState]::Pressed) { $script:rowPress = $null }
+    if (-not $script:rowPress -or $script:run) { return }
+    $delta = $eventArgs.GetPosition($sender) - $script:rowPress.Position
+    if ([Math]::Abs($delta.X) -lt [Windows.SystemParameters]::MinimumHorizontalDragDistance -and
+        [Math]::Abs($delta.Y) -lt [Windows.SystemParameters]::MinimumVerticalDragDistance) { return }
+    $script:rowPress = $null
+    $script:draggedRows = @($sender.SelectedItems | ForEach-Object { $_.Row })
+    $eventArgs.Handled = $true
+    if (-not $script:draggedRows.Count) { return }
+    try {
+        $drag = New-Object Windows.DataObject
+        $drag.SetData($rowDragFormat, 'move')
+        [void][Windows.DragDrop]::DoDragDrop($sender, $drag, [Windows.DragDropEffects]::Move)
+    } finally {
+        $script:draggedRows = $null
+        Clear-RowInsertion
+    }
+})
+$view.Files.Add_PreviewDragLeave({
+    if ($script:draggedRows) { Clear-RowInsertion }
+})
 $view.Files.Add_SelectionChanged({ Update-Controls })
 foreach ($mode in @('system', 'light', 'dark')) {
     $button = New-Object Windows.Controls.Button

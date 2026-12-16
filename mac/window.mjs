@@ -15,6 +15,9 @@ const appearancePicker = createAppearancePicker(ui.appearance, setup.appearance,
 systemTheme.addEventListener('change', applyTheme);
 let dropFailed = false;
 let lastTable;
+let draggingRows;
+let insertionRow;
+const rowDragType = 'application/x-cpf-converter-rows';
 const selected = new Set();
 const errors = new Set(['read', 'invalidPack', 'write', 'worker']);
 
@@ -82,33 +85,43 @@ function render() {
     return;
   }
   lastTable = tableState;
+  clearRowDrag();
   const rows = document.createDocumentFragment();
   for (const row of state.rows) {
     const tr = document.createElement('tr');
+    tr.dataset.path = row.path;
     tr.classList.toggle('selected', selected.has(row.path));
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = selected.has(row.path);
     checkbox.disabled = !!active;
+    tr.draggable = !active && checkbox.checked;
     checkbox.setAttribute('aria-label', row.name);
     checkbox.addEventListener('change', () => {
       if (checkbox.checked) selected.add(row.path);
       else selected.delete(row.path);
       tr.classList.toggle('selected', checkbox.checked);
+      tr.draggable = !active && checkbox.checked;
       selectionChanged();
+    });
+    tr.addEventListener('click', (event) => {
+      if (!checkbox.disabled && !event.target.closest('input, .cell-text')) checkbox.click();
     });
     tr.insertCell().append(checkbox);
     const filename = tr.insertCell();
     filename.dir = 'auto';
-    filename.textContent = row.name;
     filename.title = row.path;
     const status = tr.insertCell();
-    status.textContent = translateStatus(row);
-    status.title = status.textContent;
+    status.title = translateStatus(row);
     status.className = 'status ' + (errors.has(row.code) ? 'error' : row.code === 'converted' ? 'success' : row.code);
     const detail = tr.insertCell();
-    detail.textContent = describe(row);
-    detail.title = detail.textContent;
+    detail.title = describe(row);
+    for (const [cell, text] of [[filename, row.name], [status, status.title], [detail, detail.title]]) {
+      const label = document.createElement('span');
+      label.className = 'cell-text';
+      label.textContent = text;
+      cell.append(label);
+    }
     rows.append(tr);
   }
   ui.files.replaceChildren(rows);
@@ -174,6 +187,32 @@ ui.details.addEventListener('click', () => {
 });
 
 const fileList = ui['file-table'].parentElement;
+function markInsertion(row, after) {
+  if (insertionRow) delete insertionRow.dataset.insertion;
+  insertionRow = row;
+  if (row) row.dataset.insertion = after ? 'after' : 'before';
+}
+
+function clearRowDrag() {
+  draggingRows = undefined;
+  markInsertion();
+}
+
+function rowDropPosition(event) {
+  const row = event.target.closest('#files tr');
+  if (!row || draggingRows.has(row.dataset.path)) return {};
+  const { top, height } = row.getBoundingClientRect();
+  return { row, after: event.clientY >= top + height / 2 };
+}
+
+ui.files.addEventListener('dragstart', event => {
+  const row = event.target.closest('tr');
+  if (state.run || !row?.draggable) return;
+  draggingRows = new Set(selected);
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData(rowDragType, 'move');
+});
+document.addEventListener('dragend', clearRowDrag);
 function describeDropRegion() {
   const { x, y, width, height } = fileList.getBoundingClientRect();
   void api.dropRegion(x, y, width, height);
@@ -183,18 +222,34 @@ api.onDropResult(success => { dropFailed = !success; render(); });
 document.addEventListener('dragover', event => event.preventDefault());
 document.addEventListener('drop', event => event.preventDefault());
 fileList.addEventListener('dragover', event => {
+  if (draggingRows && event.dataTransfer.types.includes(rowDragType)) {
+    const { row, after } = rowDropPosition(event);
+    event.dataTransfer.dropEffect = row ? 'move' : 'none';
+    markInsertion(row, after);
+    return;
+  }
   if (!event.dataTransfer.types.includes('Files')) return;
   event.preventDefault();
   event.dataTransfer.dropEffect = state.run ? 'none' : 'copy';
   fileList.classList.toggle('drag-over', !state.run);
 });
 fileList.addEventListener('dragleave', event => {
-  if (!fileList.contains(event.relatedTarget)) fileList.classList.remove('drag-over');
+  if (!fileList.contains(event.relatedTarget)) {
+    fileList.classList.remove('drag-over');
+    markInsertion();
+  }
 });
 fileList.addEventListener('drop', async event => {
   event.preventDefault();
   fileList.classList.remove('drag-over');
   if (state.run) return;
+  if (draggingRows && event.dataTransfer.types.includes(rowDragType)) {
+    const { row, after } = rowDropPosition(event);
+    const paths = [...draggingRows];
+    clearRowDrag();
+    if (row) await api.move(paths, row.dataset.path, after);
+    return;
+  }
   const files = [...event.dataTransfer.files].filter(file => /\.cpf$/i.test(file.name));
   if (files.length === 0) return;
   try {

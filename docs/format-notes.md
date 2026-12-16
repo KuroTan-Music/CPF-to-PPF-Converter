@@ -20,6 +20,12 @@ Some already-typed YTWV entries begin with a COMM subchunk. A final, aligned wav
 
 The independent PPF validator checks chunk boundaries, ID uniqueness, recognized payload signatures and UVF waveform references. Some older mono 16-bit YTWV payloads declare a FORM extent 2, 4 or 6 bytes larger than the FBIN payload. The validator accepts this variant when the subchunks fit the FBIN extent and the final SSND contains exactly the unpadded PCM samples declared in COMM. The converter preserves the original waveform bytes. Other FORM-size discrepancies still produce warnings. An unresolved reference or an unrecognized item type fails conversion. Referenced filenames are compared as stored after XML entity decoding.
 
+Some packs assign the same EUID to differently named YTWV waveforms. The converter retains the first ID and assigns an unused ID of the same shape to each later waveform in that group. UVF links use waveform filenames, so the original waveform names, payloads, and UVF data are preserved. Duplicate IDs involving other item types or repeated waveform names still fail validation.
+
+## Embedded media
+
+Packs can include standalone WAV and MP3 audio and TXT notes. WAV validation checks the RIFF extent, subchunk boundaries, format, and data. MP3 validation checks Layer III frame boundaries and allows an optional leading ID3v2 tag and trailing ID3v1 tag. TXT validation accepts UTF-8 and rejects binary control characters. The converter copies these payloads into the PPF byte for byte.
+
 ## Evidence and compatibility
 
 - The current engine converted 42 local CPF samples and passed PPF structural and waveform-reference validation on all 42. They included the older Superior Pack, all seven Middle Eastern packs and the 24 packs from the earlier SX720/SX920 batch.

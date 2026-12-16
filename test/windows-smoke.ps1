@@ -56,6 +56,17 @@ try {
     Add-PackFiles ($inputs.FullName + $inputs[0].FullName)
     Assert-Value 6 $table.Rows.Count 'distinct queued files'
     Assert-Value ($inputs.FullName -join '|') ((Read-ConverterSettings $settingsPath).QueuedFiles -join '|') 'paths saved in queue order without duplicates'
+    $first = $table.Rows[0]
+    $third = $table.Rows[2]
+    $fifth = $table.Rows[4]
+    Assert-Value $true (Move-PackRows @($third, $first) $fifth $true) 'moves selected rows after target'
+    $newOrder = ($inputs[1,3,4,0,2,5].FullName -join '|')
+    Assert-Value $newOrder (($view.Files.Items | ForEach-Object { $_.Row['Path'] }) -join '|') 'displayed order'
+    Assert-Value $newOrder ((Read-ConverterSettings $settingsPath).QueuedFiles -join '|') 'reordered paths are saved'
+    Assert-Value 2 $view.Files.SelectedItems.Count 'moved rows retain selection'
+    Assert-Value $true (Move-PackRows @($table.Rows[3]) $table.Rows[0] $false) 'restore first row'
+    Assert-Value $true (Move-PackRows @($table.Rows[4]) $table.Rows[2] $false) 'restore third row'
+    $view.Files.SelectedItems.Clear()
     Set-DestinationFolder $preferencesFolder
     Set-DestinationFolder $destination
     $saved = Read-ConverterSettings $settingsPath

@@ -27,6 +27,8 @@ On first launch the app uses the Windows display language if supported, or Engli
 
 The converter validates supported CPF and PPF structures and waveform links. Yamaha Expansion Manager import and target-keyboard compatibility are separate checks. Format observations and sample coverage are recorded in the [format notes](docs/format-notes.md).
 
+Version 1.0.8 preserves embedded WAV and MP3 audio and UTF-8 text. When two separately named waveforms share an internal item ID, the converter assigns a unique ID in the output so both waveforms and their voice links are retained.
+
 ## Run on macOS
 
 Extract the Universal ZIP to an APFS volume and open **CPF to PPF Converter.app**. The bundle includes native `x86_64` and `arm64` slices and runs offline. Select **Add CPF files**, choose a **Save folder**, then select **Convert** to write a validated `.ppf` for each successful input. The Mac app stores the last save folder and queued paths in its Application Support folder. **Browse** opens a save-folder picker in the app’s language. You can filter the current folder’s subfolders, enter a path, open your home folder or mounted volumes, and create a directory.
@@ -36,6 +38,8 @@ On first launch the app uses the first supported language in your macOS preferre
 The macOS ZIP includes an ad-hoc-signed app.
 
 The HTML in `mac/index.html` is the Electron interface. It runs inside the desktop app, which performs conversion offline through the bundled Node.js engine.
+
+On Windows and macOS, click an empty area in a file row to toggle its selection. Select one or more rows and drag a selected row to move them together. Drop above or below another row to set their new position. The batch follows the displayed order, and reopening the app restores queued files in that order.
 
 ## Use the web converter
 
@@ -114,7 +118,7 @@ open "$mac_work/CPF to PPF Converter.app"
 
 ## Versions
 
-Version 1.0.7 covers Windows, macOS, and the web app. Read the full version history in [English](CHANGELOG.md) or [Korean](CHANGELOG.ko.md). The web app reads `web/VERSION`, and desktop builds read the root `VERSION`. The earlier 1.1.0 desktop build is recorded as 1.0.1.
+Version 1.0.8 covers Windows, macOS, and the web app. Read the full version history in [English](CHANGELOG.md) or [Korean](CHANGELOG.ko.md). The web app reads `web/VERSION`, and desktop builds read the root `VERSION`. The earlier 1.1.0 desktop build is recorded as 1.0.1.
 
 ## License
 

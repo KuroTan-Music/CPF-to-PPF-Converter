@@ -111,6 +111,7 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style x:Key="CellText" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Left"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Margin" Value="10,0"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -131,11 +132,24 @@
             </Style.Triggers>
         </Style>
         <Style TargetType="DataGridCell">
+            <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
                     <Setter Property="Background" Value="{DynamicResource Selection}"/>
                     <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="DataGridRow">
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="Before">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                    <Setter Property="BorderThickness" Value="0,2,0,0"/>
+                </Trigger>
+                <Trigger Property="Tag" Value="After">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                    <Setter Property="BorderThickness" Value="0,0,0,2"/>
                 </Trigger>
             </Style.Triggers>
         </Style>

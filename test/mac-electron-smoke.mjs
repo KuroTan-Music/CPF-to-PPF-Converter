@@ -126,6 +126,28 @@ async function smoke() {
     const remembered = JSON.parse(await readFile(join(userData, 'preferences.json'), 'utf8').catch(() => '{}'));
     return remembered.queuedFiles?.length === 2 && remembered.destination === destination && remembered.language === 'en';
   });
+  async function dragRow(from, to, after) {
+    await evaluate(`{
+      const rows = document.querySelectorAll('#files tr');
+      const source = rows[${from}];
+      const target = rows[${to}];
+      if (!source.draggable) source.querySelector('input').click();
+      if (!source.draggable) throw new Error('Selected row is not draggable');
+      const dataTransfer = new DataTransfer();
+      const { top, height } = target.getBoundingClientRect();
+      const event = { dataTransfer, bubbles: true, cancelable: true, clientY: top + height * ${after ? 0.75 : 0.25} };
+      source.dispatchEvent(new DragEvent('dragstart', event));
+      target.dispatchEvent(new DragEvent('dragover', event));
+      if (target.dataset.insertion !== '${after ? 'after' : 'before'}') throw new Error('Missing row insertion indicator');
+      target.dispatchEvent(new DragEvent('drop', event));
+    }`);
+  }
+  await dragRow(0, 1, true);
+  await until(() => evaluate('document.querySelector("#files tr:first-child").textContent.includes("02-numbered.cpf")'));
+  await until(async () => JSON.parse(await readFile(join(userData, 'preferences.json'), 'utf8')).queuedFiles[0] === good);
+  await dragRow(1, 0, false);
+  await until(() => evaluate('document.querySelector("#files tr:first-child").textContent.includes("01-invalid.cpf")'));
+  await evaluate('document.querySelector("#files input").click()');
   await evaluate('document.querySelector("#convert").click()');
   await until(() => evaluate('document.querySelector("#batch-status").textContent === "Converted 1 of 2"'));
   assert.equal(choices.length, 1);
@@ -157,6 +179,19 @@ async function smoke() {
   }`);
   await until(() => evaluate('document.querySelectorAll("#files tr").length === 1 && !document.querySelector("#convert").disabled'));
   assert.match(await evaluate('document.querySelector("#files").textContent'), /dropped\.CPF/);
+  assert.deepEqual(await evaluate(`{
+    const row = document.querySelector('#files tr');
+    const checkbox = row.querySelector('input');
+    const label = row.cells[1].querySelector('.cell-text').getBoundingClientRect();
+    document.elementFromPoint(label.left + 2, label.top + label.height / 2).click();
+    const afterText = checkbox.checked;
+    const detail = row.cells[3].getBoundingClientRect();
+    document.elementFromPoint(detail.left + 3, detail.top + detail.height / 2).click();
+    const afterBlank = checkbox.checked;
+    const canRemove = !document.querySelector('#remove').disabled;
+    checkbox.click();
+    [afterText, afterBlank, canRemove, checkbox.checked];
+  }`), [false, true, true, false]);
   await evaluate('document.querySelector("#convert").click()');
   await until(() => evaluate('document.querySelector("#batch-status").textContent === "Converted 1 of 1"'));
   assert.equal(validatePpf(await readFile(join(destination, 'dropped.ppf'))).items, 2);

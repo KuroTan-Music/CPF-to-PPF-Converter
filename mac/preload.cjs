@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('converter', {
   dropRegion: (x, y, width, height) => ipcRenderer.invoke('queue:drop-region', x, y, width, height),
   remove: paths => ipcRenderer.invoke('queue:remove', paths),
   clear: () => ipcRenderer.invoke('queue:clear'),
+  move: (paths, target, after) => ipcRenderer.invoke('queue:move', paths, target, after),
   start: () => ipcRenderer.invoke('queue:start'),
   retry: () => ipcRenderer.invoke('queue:retry'),
   skip: () => ipcRenderer.invoke('queue:skip'),

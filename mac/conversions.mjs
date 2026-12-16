@@ -155,6 +155,22 @@ export class Conversions {
     });
   }
 
+  async move(paths, targetPath, after) {
+    if (this.run) return;
+    const selected = new Set(paths);
+    if (selected.has(targetPath)) return;
+    const moving = this.rows.filter(row => selected.has(row.path));
+    const remaining = this.rows.filter(row => !selected.has(row.path));
+    const target = remaining.findIndex(row => row.path === targetPath);
+    if (!moving.length || target < 0) return;
+    remaining.splice(target + Number(after), 0, ...moving);
+    if (remaining.every((row, index) => row === this.rows[index])) return;
+    this.rows = remaining;
+    this.update();
+    await this.persist();
+    this.update();
+  }
+
   async setDestination(path) {
     if (this.run || typeof path !== 'string' || !isAbsolute(path)) return;
     this.destination = path;

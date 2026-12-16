@@ -169,6 +169,10 @@ async function openWindow(show, filePromisesAddon) {
     if (Array.isArray(paths)) queue.remove(paths.filter(path => typeof path === 'string'));
   });
   handle('queue:clear', () => queue.remove(queue.rows.map(row => row.path)));
+  handle('queue:move', (paths, target, after) => {
+    if (!finalizing && Array.isArray(paths) && paths.every(path => typeof path === 'string') &&
+        typeof target === 'string' && typeof after === 'boolean') return queue.move(paths, target, after);
+  });
   function startConversion(retry) {
     pendingDrop = pendingDrop.then(() => {
       if (!finalizing && nativeImports.size === 0) queue.start(retry);
