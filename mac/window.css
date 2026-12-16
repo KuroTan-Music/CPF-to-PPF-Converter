@@ -63,7 +63,6 @@ button { cursor: pointer; font-weight: 590; }
 button:hover:not(:disabled), select:hover { background: var(--Hover); }
 button:disabled { opacity: .46; cursor: default; }
 :focus-visible { outline: 2px solid var(--Focus); outline-offset: 2px; }
-#theme { width: 38px; padding: 0; font-size: 20px; }
 #language { min-width: 158px; }
 .destination { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; }
 .destination label { grid-column: 1 / -1; color: var(--Muted); font-weight: 600; }

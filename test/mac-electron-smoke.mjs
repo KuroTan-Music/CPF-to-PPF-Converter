@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { app, dialog, Menu } from 'electron';
+import { app, dialog, Menu, nativeTheme } from 'electron';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -42,12 +42,19 @@ async function smoke() {
   const addon = process.argv.find(arg => arg.startsWith('--file-promises='))?.slice('--file-promises='.length);
   const captureDir = process.argv.find(arg => arg.startsWith('--language-captures='))?.slice('--language-captures='.length);
   const locales = JSON.parse(await readFile(new URL('../app/locales.json', import.meta.url), 'utf8'));
+  const appearance = JSON.parse(await readFile(new URL('../app/appearance.json', import.meta.url), 'utf8'));
   const menus = JSON.parse(await readFile(new URL('../mac/menu-labels.json', import.meta.url), 'utf8'));
-  await writeFile(join(userData, 'preferences.json'), JSON.stringify({ language: 'sr-Latn' }));
+  await writeFile(join(userData, 'preferences.json'), JSON.stringify({ language: 'sr-Latn', theme: 'light' }));
   window = await launch({ show: false, filePromisesAddon: addon });
   const evaluate = script => window.webContents.executeJavaScript(script);
+  async function chooseTheme(mode) {
+    await evaluate(`document.querySelector('#theme').click();
+      document.querySelector('[data-mode="${mode}"]').click();`);
+    await until(() => nativeTheme.themeSource === mode);
+  }
   await until(() => evaluate('document.querySelectorAll("#language option").length === 31'));
   assert.equal(await evaluate('document.querySelector("#language").value'), 'sr-Latn');
+  assert.equal(nativeTheme.themeSource, 'light');
   assert.match(window.getTitle(), /^CPF to PPF Converter \d+\.\d+\.\d+ - Autor: KuroTan$/);
   window.setSize(720, 475);
   for (const locale of locales) {
@@ -62,7 +69,10 @@ async function smoke() {
     assert.equal(await evaluate('document.querySelector("#add").textContent'), locale.add);
     assert.equal(Menu.getApplicationMenu().items[2].label, menus[locale.id].window);
     for (const theme of ['dark', 'light']) {
-      if (await evaluate('document.documentElement.style.colorScheme') !== theme) await evaluate('document.querySelector("#theme").click()');
+      await chooseTheme(theme);
+      assert.equal(await evaluate('document.documentElement.style.colorScheme'), theme);
+      assert.equal(await evaluate(`document.querySelector('[data-mode="${theme}"] .appearance-tooltip').textContent`),
+        appearance.labels[locale.id][theme]);
       assert.deepEqual(await evaluate(`{
         const clipped = [...document.querySelectorAll('main button, main select')].filter(element => {
           const bounds = element.getBoundingClientRect();
@@ -78,9 +88,12 @@ async function smoke() {
       }
     }
   }
-  await evaluate('document.querySelector("#theme").click()');
-  await evaluate('document.querySelector("#theme").click()');
-  assert.equal(await evaluate('document.documentElement.style.colorScheme'), 'light');
+  await chooseTheme('system');
+  await until(() => evaluate('document.documentElement.style.colorScheme').then(mode => mode === (nativeTheme.shouldUseDarkColors ? 'dark' : 'light')));
+  await until(async () => {
+    const settings = JSON.parse(await readFile(join(userData, 'preferences.json'), 'utf8'));
+    return settings.theme === 'system';
+  });
   await evaluate('const select = document.querySelector("#language"); select.value = "fa"; select.dispatchEvent(new Event("change"))');
   assert.equal(await evaluate('document.documentElement.dir'), 'rtl');
   await evaluate('document.querySelector("#language").value = "en"; document.querySelector("#language").dispatchEvent(new Event("change"))');

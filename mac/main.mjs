@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, protocol } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, protocol } from 'electron';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -14,6 +14,7 @@ const require = createRequire(import.meta.url);
 const readJson = relative => JSON.parse(readFileSync(new URL(relative, import.meta.url), 'utf8'));
 const locales = readJson('../app/locales.json');
 const themes = readJson('../app/themes.json');
+const appearance = readJson('../app/appearance.json');
 const menuLabels = readJson('./menu-labels.json');
 const version = readFileSync(new URL('../VERSION', import.meta.url), 'utf8').trim();
 const product = 'CPF to PPF Converter';
@@ -23,6 +24,8 @@ const contentTypes = new Map([
   ['/index.html', 'text/html; charset=utf-8'],
   ['/window.css', 'text/css; charset=utf-8'],
   ['/window.mjs', 'text/javascript; charset=utf-8'],
+  ['/appearance.css', 'text/css; charset=utf-8'],
+  ['/appearance.mjs', 'text/javascript; charset=utf-8'],
 ]);
 
 let window;
@@ -110,15 +113,21 @@ async function openWindow(show, filePromisesAddon) {
     },
   });
   await queue.restore();
+  nativeTheme.themeSource = queue.theme ?? 'system';
   locale = selectLocale(locales, queue.language, app.getPreferredSystemLanguages());
   applyNativeLanguage();
-  handle('app:bootstrap', () => ({ locales, themes, locale: locale.id, version, state: withImports(queue.snapshot()) }));
+  handle('app:bootstrap', () => ({ locales, themes, appearance, theme: queue.theme, locale: locale.id, version, state: withImports(queue.snapshot()) }));
   handle('app:language', id => {
     const selected = locales.find(entry => entry.id === id);
     if (!selected) return;
     locale = selected;
     applyNativeLanguage();
     return queue.setLanguage(id);
+  });
+  handle('app:theme', mode => {
+    if (!['system', 'light', 'dark'].includes(mode)) return;
+    nativeTheme.themeSource = mode;
+    return queue.setTheme(mode);
   });
   handle('queue:choose-input', async () => {
     if (queue.run) return;
@@ -217,7 +226,8 @@ export async function launch({ show = true, filePromisesAddon = join(here, 'file
     const location = new URL(request.url);
     const type = contentTypes.get(location.pathname);
     if (location.hostname !== 'window' || !type) return new Response(null, { status: 404 });
-    const bytes = await readFile(join(here, location.pathname.slice(1)));
+    const directory = location.pathname.startsWith('/appearance.') ? join(here, '..', 'app') : here;
+    const bytes = await readFile(join(directory, location.pathname.slice(1)));
     return new Response(bytes, { headers: { 'Content-Type': type } });
   });
   return openWindow(show, filePromisesAddon);

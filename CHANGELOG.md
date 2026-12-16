@@ -4,9 +4,10 @@
 
 Changes in CPF to PPF Converter versions 1.0.0 through 1.0.7.
 
-## 1.0.7 (Web)
+## 1.0.7
 
-- Added **System**, **Light**, and **Dark** appearance options to the web app using the desktop color palette. The browser remembers the selection. System mode responds to operating system appearance changes.
+- Windows, macOS, and the web now share an icon menu for **System**, **Light**, and **Dark**. Hover over the monitor, sun, or moon to see the mode name. Each app remembers your choice, and System mode follows changes to the operating system’s appearance.
+- The web app uses the desktop color palette and places the appearance and language controls below the title on the right in left-to-right layouts.
 - Added **Remove** beside each CPF. Removing one file or clearing the list deletes the browser's local copies.
 - The CPF list now survives a page reload or browser restart in the same profile. Restored files return as **Queued** and can be converted again.
 - When the browser reports a file drop without a readable file, the converter asks you to extract the archive entry before adding it.

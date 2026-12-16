@@ -1,11 +1,12 @@
 function Read-ConverterSettings {
     param([string]$Path)
 
-    $settings = [pscustomobject]@{ Destination = ''; QueuedFiles = @(); Language = '' }
+    $settings = [pscustomobject]@{ Destination = ''; QueuedFiles = @(); Language = ''; Theme = 'system' }
     if ([IO.File]::Exists($Path)) {
         try {
             $stored = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($Path)) -ErrorAction Stop
             if ($stored.language -is [string]) { $settings.Language = $stored.language }
+            if ($stored.theme -cin @('system', 'light', 'dark')) { $settings.Theme = $stored.theme }
             $destination = $stored.destination
             $invalidChars = [IO.Path]::GetInvalidPathChars()
             if ($destination -is [string] -and $destination.IndexOfAny($invalidChars) -eq -1 -and
@@ -24,12 +25,13 @@ function Read-ConverterSettings {
 }
 
 function Save-ConverterSettings {
-    param([string]$Path, [string]$Directory, [string[]]$QueuedFiles, [string]$Language)
+    param([string]$Path, [string]$Directory, [string[]]$QueuedFiles, [string]$Language, [string]$Theme)
 
     $temporary = $Path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
     try {
         $settings = @{ destination = $Directory; queuedFiles = @($QueuedFiles) }
         if ($Language) { $settings.language = $Language }
+        if ($Theme) { $settings.theme = $Theme }
         $json = ConvertTo-Json -Compress -InputObject $settings
         [IO.File]::WriteAllText($temporary, $json)
         try {

@@ -55,6 +55,7 @@ export class Conversions {
     this.forgetFiles = forgetFiles;
     this.destination = '';
     this.language = undefined;
+    this.theme = undefined;
     this.rows = [];
     this.run = null;
     this.lastBatch = null;
@@ -68,6 +69,7 @@ export class Conversions {
       const saved = JSON.parse(await readFile(this.settingsPath, 'utf8'));
       if (typeof saved.destination === 'string' && isAbsolute(saved.destination)) this.destination = saved.destination;
       if (typeof saved.language === 'string') this.language = saved.language;
+      if (['system', 'light', 'dark'].includes(saved.theme)) this.theme = saved.theme;
       if (Array.isArray(saved.queuedFiles)) this.add(saved.queuedFiles, false);
     } catch {
       // A fresh installation or damaged preferences starts with an empty queue.
@@ -98,6 +100,7 @@ export class Conversions {
       destination: this.destination,
       queuedFiles: this.rows.filter(row => row.code === 'queued').map(row => row.path),
       language: this.language,
+      theme: this.theme,
     });
     this.pendingSettings = this.pendingSettings.then(async () => {
       const temp = this.settingsPath + '.' + randomUUID() + '.tmp';
@@ -161,6 +164,12 @@ export class Conversions {
 
   async setLanguage(id) {
     this.language = id;
+    await this.persist();
+    this.update();
+  }
+
+  async setTheme(mode) {
+    this.theme = mode;
     await this.persist();
     this.update();
   }

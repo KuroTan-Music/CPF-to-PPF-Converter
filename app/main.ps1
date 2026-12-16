@@ -20,6 +20,7 @@ if ($node -and ([Diagnostics.FileVersionInfo]::GetVersionInfo($node).ProductMajo
 
 $locales = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'locales.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $themes = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'themes.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$appearance = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'appearance.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $version = (Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw).Trim()
 [xml]$design = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'window.xaml') -Raw -Encoding UTF8
 [xml]$conflictDesign = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'conflict.xaml') -Raw -Encoding UTF8
@@ -27,7 +28,7 @@ $reader = New-Object System.Xml.XmlNodeReader $design
 try { $window = [Windows.Markup.XamlReader]::Load($reader) } finally { $reader.Close() }
 $productTitle = $window.Title
 $view = @{}
-foreach ($name in @('Language', 'Theme', 'Sun', 'Moon', 'Files', 'Add', 'Remove', 'ClearList', 'OutputLabel', 'Destination', 'Browse', 'Convert', 'ErrorDetails', 'BatchStatus', 'Progress')) {
+foreach ($name in @('Language', 'Theme', 'ThemeMenu', 'ThemeChoices', 'Files', 'Add', 'Remove', 'ClearList', 'OutputLabel', 'Destination', 'Browse', 'Convert', 'ErrorDetails', 'BatchStatus', 'Progress')) {
     $view[$name] = $window.FindName($name)
 }
 
@@ -41,7 +42,11 @@ foreach ($name in @('Count', 'Warnings')) {
 [void]$table.Columns.Add('IsError', [bool])
 $view.Files.ItemsSource = $table.DefaultView
 $script:locale = $locales[0]
-$script:theme = 'Dark'
+$script:theme = 'system'
+$script:appliedTheme = ''
+$themeButtons = @{}
+$themeTimer = New-Object Windows.Threading.DispatcherTimer
+$themeTimer.Interval = [TimeSpan]::FromSeconds(1)
 $script:run = $null
 $script:lastBatch = $null
 $timer = New-Object Windows.Threading.DispatcherTimer
@@ -82,7 +87,7 @@ function Save-CurrentSettings {
         if ($row['Code'] -eq 'queued') { $row['Path'] }
     })
     try {
-        Save-ConverterSettings $settingsPath $view.Destination.Text $queuedFiles $script:preferredLanguage
+        Save-ConverterSettings $settingsPath $view.Destination.Text $queuedFiles $script:preferredLanguage $script:theme
     } catch {
         Write-Verbose $_.Exception.Message
         if ($ReportFailure) {
@@ -107,23 +112,77 @@ function Set-DestinationFolder {
     Save-CurrentSettings -ReportFailure
 }
 
-function Update-ThemeLabel {
-    $label = if ($script:theme -eq 'Dark') { $script:locale.useLight } else { $script:locale.useDark }
-    $view.Theme.ToolTip = $label
-    [Windows.Automation.AutomationProperties]::SetName($view.Theme, $label)
+function New-ThemeIcon {
+    param([string]$Name, [int]$Size = 22)
+
+    $path = New-Object Windows.Shapes.Path
+    $path.Data = [Windows.Media.Geometry]::Parse($appearance.icons.$Name)
+    $path.StrokeThickness = 1.55
+    $path.StrokeStartLineCap = 'Round'
+    $path.StrokeEndLineCap = 'Round'
+    $path.StrokeLineJoin = 'Round'
+    $path.SetResourceReference([Windows.Shapes.Shape]::StrokeProperty, 'Ink')
+    $canvas = New-Object Windows.Controls.Canvas
+    $canvas.Width = 22
+    $canvas.Height = 22
+    [void]$canvas.Children.Add($path)
+    $icon = New-Object Windows.Controls.Viewbox
+    $icon.Width = $Size
+    $icon.Height = $Size
+    $icon.FlowDirection = 'LeftToRight'
+    $icon.Child = $canvas
+    return $icon
 }
 
-function Set-Theme {
-    param([ValidateSet('Dark','Light')][string]$Mode)
+function Update-ThemeLabel {
+    $labels = $appearance.labels.($script:locale.id)
+    $view.Theme.ToolTip = $labels.label
+    $activeLabel = $labels.($script:theme)
+    [Windows.Automation.AutomationProperties]::SetName($view.Theme, "$($labels.label) - $activeLabel")
+    foreach ($mode in $themeButtons.Keys) {
+        $button = $themeButtons[$mode]
+        $button.ToolTip = $labels.$mode
+        [Windows.Automation.AutomationProperties]::SetName($button, $labels.$mode)
+    }
+}
 
-    $script:theme = $Mode
-    foreach ($color in $themes.$Mode.PSObject.Properties) {
+function Update-ThemeColors {
+    $mode = $script:theme
+    if ($mode -eq 'system') {
+        $key = 'HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+        $lightApps = [Microsoft.Win32.Registry]::GetValue($key, 'AppsUseLightTheme', 1)
+        $mode = if ($lightApps -eq 0) { 'dark' } else { 'light' }
+    }
+    if ($script:appliedTheme -eq $mode) { return }
+    $script:appliedTheme = $mode
+    foreach ($color in $themes.$mode.PSObject.Properties) {
         $brush = [Windows.Media.SolidColorBrush]::new([Windows.Media.ColorConverter]::ConvertFromString($color.Value))
         $brush.Freeze()
         $window.Resources[$color.Name] = $brush
     }
-    $view.Sun.Visibility = if ($Mode -eq 'Dark') { 'Visible' } else { 'Collapsed' }
-    $view.Moon.Visibility = if ($Mode -eq 'Light') { 'Visible' } else { 'Collapsed' }
+}
+
+function Set-Theme {
+    param([ValidateSet('system','dark','light')][string]$Mode)
+
+    $Mode = $Mode.ToLowerInvariant()
+    $script:theme = $Mode
+    $themeTimer.Stop()
+    Update-ThemeColors
+    if ($Mode -eq 'system') { $themeTimer.Start() }
+    $icons = New-Object Windows.Controls.StackPanel
+    $icons.Orientation = 'Horizontal'
+    $icons.FlowDirection = 'LeftToRight'
+    [void]$icons.Children.Add((New-ThemeIcon $Mode))
+    [void]$icons.Children.Add((New-ThemeIcon 'chevron' 14))
+    $view.Theme.Content = $icons
+    foreach ($choice in $themeButtons.Keys) {
+        $active = $choice -eq $Mode
+        $background = if ($active) { 'Selection' } else { 'Control' }
+        $border = if ($active) { 'Accent' } else { 'Line' }
+        $themeButtons[$choice].SetResourceReference([Windows.Controls.Control]::BackgroundProperty, $background)
+        $themeButtons[$choice].SetResourceReference([Windows.Controls.Control]::BorderBrushProperty, $border)
+    }
     Update-ThemeLabel
 }
 
@@ -534,10 +593,39 @@ $view.Browse.Add_Click({
 })
 $view.Destination.Add_TextChanged({ Update-Controls })
 $view.Files.Add_SelectionChanged({ Update-Controls })
+foreach ($mode in @('system', 'light', 'dark')) {
+    $button = New-Object Windows.Controls.Button
+    $button.Style = $window.Resources['Action']
+    $button.Padding = [Windows.Thickness]::new(0)
+    $button.Width = 38
+    $button.Margin = [Windows.Thickness]::new(2, 0, 2, 0)
+    $button.Tag = $mode
+    $button.Content = New-ThemeIcon $mode
+    [Windows.Controls.ToolTipService]::SetInitialShowDelay($button, 350)
+    $button.Add_Click({
+        param($sender)
+        Set-Theme $sender.Tag
+        $view.ThemeMenu.IsOpen = $false
+        [void]$view.Theme.Focus()
+        Save-CurrentSettings -ReportFailure
+    })
+    [void]$view.ThemeChoices.Children.Add($button)
+    $themeButtons[$mode] = $button
+}
 $view.Theme.Add_Click({
-    $nextTheme = if ($script:theme -eq 'Dark') { 'Light' } else { 'Dark' }
-    Set-Theme $nextTheme
+    $view.ThemeMenu.IsOpen = -not $view.ThemeMenu.IsOpen
 })
+$view.ThemeMenu.Add_Opened({ [void]$themeButtons[$script:theme].Focus() })
+$view.ThemeChoices.Add_PreviewKeyDown({
+    param($sender, $eventArgs)
+    if ($eventArgs.Key -eq 'Escape') {
+        $eventArgs.Handled = $true
+        $view.ThemeMenu.IsOpen = $false
+        [void]$view.Theme.Focus()
+    }
+})
+$themeTimer.Add_Tick({ Update-ThemeColors })
+$window.Add_Closed({ $themeTimer.Stop() })
 $view.ErrorDetails.Add_Click({
     if ($null -ne $script:run) {
         if ($view.ErrorDetails.IsEnabled) { Request-BatchInterruption 'skip' }
@@ -587,7 +675,7 @@ $script:preferredLanguage = if ($savedSettings.Language -cin $supportedLanguages
 $languageId = Select-ConverterLanguage $supportedLanguages $script:preferredLanguage ([Globalization.CultureInfo]::CurrentUICulture.Name)
 $view.Language.SelectedIndex = [Array]::IndexOf($supportedLanguages, $languageId)
 Set-Language $view.Language.SelectedIndex
-Set-Theme 'Dark'
+Set-Theme $savedSettings.Theme
 $view.Destination.Text = $savedSettings.Destination
 Add-PackFiles $savedSettings.QueuedFiles -Restore
 $view.Language.Add_SelectionChanged({

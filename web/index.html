@@ -10,6 +10,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./themes.css">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./appearance.css">
   <script type="module" src="./main.js"></script>
 </head>
 <body>
@@ -20,15 +21,8 @@
         <h1>CPF to PPF Converter</h1>
       </div>
       <div class="preferences">
+        <div class="appearance" id="appearance"></div>
         <select id="language" aria-label="Language"></select>
-        <div class="theme-control">
-          <label id="theme-label" for="theme">Appearance</label>
-          <select id="theme">
-            <option id="theme-system" value="system">System</option>
-            <option id="theme-light" value="light">Light</option>
-            <option id="theme-dark" value="dark">Dark</option>
-          </select>
-        </div>
       </div>
     </header>
     <p id="privacy">Your browser converts the files on this device. CPF and PPF files stay on your device.</p>

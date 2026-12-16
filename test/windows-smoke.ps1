@@ -64,6 +64,7 @@ try {
     Assert-Value 1 @(Get-ChildItem -LiteralPath $preferencesFolder -File -Force).Count 'no temporary preference files'
     [IO.File]::WriteAllText($settingsPath, '{invalid')
     $unreadable = Read-ConverterSettings $settingsPath
+    Assert-Value 'system' $unreadable.Theme 'malformed preference follows the system appearance'
     Assert-Value '' $unreadable.Destination 'malformed preference starts blank'
     Assert-Value 0 $unreadable.QueuedFiles.Count 'malformed preference has no queued files'
     Set-DestinationFolder $destination
@@ -83,7 +84,11 @@ try {
         Assert-Value $translation.clearList $view.ClearList.Content 'localized clear button'
         Assert-Value $translation.queued $table.Rows[0]['Status'] 'localized row'
         Assert-Value $translation.errorDetails $view.ErrorDetails.Content 'localized diagnostics button'
-        Assert-Value $translation.useLight $view.Theme.ToolTip 'localized theme tooltip'
+        $themeLabels = $appearance.labels.($translation.id)
+        Assert-Value $themeLabels.label $view.Theme.ToolTip 'localized appearance tooltip'
+        foreach ($mode in @('system', 'light', 'dark')) {
+            Assert-Value $themeLabels.$mode $themeButtons[$mode].ToolTip 'localized mode tooltip'
+        }
         $direction = if ($translation.id -in @('ar', 'fa')) { 'RightToLeft' } else { 'LeftToRight' }
         Assert-Value $direction $window.Content.FlowDirection 'locale direction'
     }
@@ -97,14 +102,18 @@ try {
     $saved = Read-ConverterSettings $settingsPath
     Assert-Value 'ko' $saved.Language 'saving the folder preserves the updated language'
     Assert-Value 6 $saved.QueuedFiles.Count 'saving the language preserves the queue'
+    $click = [Windows.Controls.Button]::ClickEvent
+    $themeButtons['dark'].RaiseEvent([Windows.RoutedEventArgs]::new($click))
+    Assert-Value 'dark' $script:appliedTheme 'dark mode'
     $darkBackground = $window.Background.Color.ToString()
-    Assert-Value 'Visible' $view.Sun.Visibility 'sun icon in dark mode'
-    $view.Theme.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
-    Assert-Value 'Light' $script:theme 'light mode'
-    Assert-Value 'Visible' $view.Moon.Visibility 'moon icon in light mode'
+    $themeButtons['light'].RaiseEvent([Windows.RoutedEventArgs]::new($click))
+    Assert-Value 'light' $script:appliedTheme 'light mode'
     Assert-Value $false ($darkBackground -eq $window.Background.Color.ToString()) 'palette changes'
-    $view.Theme.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
-    Assert-Value $darkBackground $window.Background.Color.ToString() 'restored dark palette'
+    Assert-Value 'light' (Read-ConverterSettings $settingsPath).Theme 'manual appearance persists'
+    $themeButtons['system'].RaiseEvent([Windows.RoutedEventArgs]::new($click))
+    Assert-Value 'system' $script:theme 'system mode'
+    Assert-Value $true $themeTimer.IsEnabled 'system appearance is monitored'
+    Assert-Value 'system' (Read-ConverterSettings $settingsPath).Theme 'system selection persists'
 
     # Keep production conflict handling, but choose buttons in the window's first render callback.
     $originalConflictWindow = ${function:New-OutputConflictWindow}

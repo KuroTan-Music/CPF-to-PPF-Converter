@@ -27,6 +27,7 @@ for (const file of ['index.html', 'style.css']) {
   await copyFile(new URL(file, root), new URL(file, dist));
 }
 await copyFile(new URL('../LICENSE', root), new URL('LICENSE', dist));
+await copyFile(new URL('../app/appearance.css', root), new URL('appearance.css', dist));
 
 function themeRule(selector, mode) {
   const variables = Object.entries(themes[mode]).map(([name, color]) => `  --${name}: ${color};`);

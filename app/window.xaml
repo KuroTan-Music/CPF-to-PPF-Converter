@@ -152,14 +152,16 @@
         <Border Margin="0,0,0,17" Padding="0,0,0,14" BorderBrush="{DynamicResource Accent}" BorderThickness="0,0,0,2">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button x:Name="Theme" Style="{StaticResource Action}" Padding="0" Width="39" Margin="0,0,8,0">
-                        <Grid Width="22" Height="22" FlowDirection="LeftToRight">
-                            <Path x:Name="Sun" Data="M 11,7.1 A 3.9,3.9 0 1 1 10.999,7.1 Z M 11,1.7 L 11,4.4 M 11,17.6 L 11,20.3 M 1.7,11 L 4.4,11 M 17.6,11 L 20.3,11 M 4.4,4.4 L 6.3,6.3 M 15.7,15.7 L 17.6,17.6 M 4.4,17.6 L 6.3,15.7 M 15.7,6.3 L 17.6,4.4"
-                                  Stroke="{DynamicResource Ink}" StrokeThickness="1.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                            <Path x:Name="Moon" Data="M 13.7,3.2 C 7.1,1.4 2.6,6.1 3.3,11.8 C 4,17.4 10.4,21 15.5,18.1 C 17.3,17.1 18.6,15.6 19.3,13.7 C 15.1,15.4 10.8,12.5 10.8,8.5 C 10.8,6.3 12,4.4 13.7,3.2 Z"
-                                  Stroke="{DynamicResource Ink}" StrokeThickness="1.55" StrokeLineJoin="Round" Visibility="Collapsed"/>
-                        </Grid>
-                    </Button>
+                    <Grid Margin="0,0,8,0">
+                        <Button x:Name="Theme" Style="{StaticResource Action}" Padding="0" Width="53"/>
+                        <Popup x:Name="ThemeMenu" PlacementTarget="{Binding ElementName=Theme}" Placement="Bottom"
+                               VerticalOffset="6" StaysOpen="False" AllowsTransparency="True">
+                            <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}"
+                                    BorderThickness="1" CornerRadius="6" Padding="5">
+                                <StackPanel x:Name="ThemeChoices" Orientation="Horizontal"/>
+                            </Border>
+                        </Popup>
+                    </Grid>
                     <ComboBox x:Name="Language" Style="{StaticResource LanguagePicker}" Width="176" Height="37"/>
                 </StackPanel>
                 <TextBlock Text="CPF to PPF Converter" FontWeight="SemiBold" FontSize="25"

@@ -1,4 +1,6 @@
 import locales from '../app/locales.json';
+import appearance from '../app/appearance.json';
+import { createAppearancePicker } from '../app/appearance.mjs';
 import { selectLocale } from '../mac/locales.mjs';
 import webLocales from './locales.json';
 import { deleteFiles, loadFiles, openQueue, saveFiles } from './queue-store.mjs';
@@ -20,15 +22,14 @@ let updatingQueue = true;
 let storageError = false;
 const sourceErrors = new Set(['read', 'invalidPack', 'worker']);
 
-function setTheme(mode) {
-  const root = document.documentElement;
-  if (mode === 'light' || mode === 'dark') {
-    root.dataset.theme = mode;
-    ui.theme.value = mode;
-  } else {
-    delete root.dataset.theme;
-    ui.theme.value = 'system';
-  }
+const appearancePicker = createAppearancePicker(ui.appearance, appearance, theme, mode => {
+  applyAppearance(mode);
+  try { localStorage.setItem('cpf-theme', mode); } catch {}
+});
+
+function applyAppearance(mode) {
+  if (mode === 'system') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = mode;
 }
 
 function format(message, ...values) {
@@ -46,8 +47,8 @@ function setLanguage() {
   for (const [id, key] of Object.entries({
     privacy: 'privacy', add: 'add', 'drop-hint': 'drop', 'queue-heading': 'list', clear: 'clearList',
     empty: 'empty', convert: 'convert', cancel: 'cancelBatch', credit: 'credit',
-    'theme-label': 'theme', 'theme-system': 'themeSystem', 'theme-light': 'themeLight', 'theme-dark': 'themeDark',
   })) ui[id].textContent = labels[key];
+  appearancePicker.updateLabels(appearance.labels[id]);
   ui.input.setAttribute('aria-label', labels.add);
   for (const row of rows) updateRow(row);
   updateControls();
@@ -252,10 +253,6 @@ for (const entry of locales) {
   ui.language.append(option);
 }
 ui.version.textContent = 'v' + APP_VERSION;
-ui.theme.addEventListener('change', () => {
-  setTheme(ui.theme.value);
-  try { localStorage.setItem('cpf-theme', ui.theme.value); } catch {}
-});
 ui.language.addEventListener('change', () => {
   const selected = locales.find(entry => entry.id === ui.language.value);
   if (!selected) return;
@@ -299,6 +296,6 @@ ui.cancel.addEventListener('click', () => {
   updateRow(row);
   finish(true);
 });
-setTheme(theme);
+applyAppearance(appearancePicker.mode);
 setLanguage();
 void restoreQueue();

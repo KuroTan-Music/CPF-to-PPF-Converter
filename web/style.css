@@ -8,11 +8,11 @@
 body { margin: 0; background: var(--Canvas); color: var(--Ink); }
 main { width: min(850px, 100% - 2rem); margin: clamp(1.75rem, 7vw, 5rem) auto; }
 header, .preferences, .queue-header, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-header, .queue-header { justify-content: space-between; }
+header { flex-direction: column; align-items: stretch; }
+.queue-header { justify-content: space-between; }
 header { border-block-end: 2px solid var(--Accent); padding-block-end: .9rem; }
-.preferences { max-inline-size: 100%; }
-.theme-control { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.theme-control label { color: var(--Muted); font-size: .875rem; font-weight: 600; }
+.preferences { align-self: end; max-inline-size: 100%; }
+#language { inline-size: min(176px, 60vw); min-block-size: 38px; }
 h1 { margin: 0; font-size: clamp(1.85rem, 5vw, 3.4rem); line-height: 1.1; letter-spacing: -.035em; }
 h2 { margin: 0; font-size: 1.25rem; }
 #version, #privacy, #empty, footer { color: var(--Muted); }

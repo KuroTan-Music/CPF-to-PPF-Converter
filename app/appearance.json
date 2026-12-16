@@ -1,0 +1,196 @@
+{
+  "icons": {
+    "light": "M 11,7.1 A 3.9,3.9 0 1 1 10.999,7.1 Z M 11,1.7 L 11,4.4 M 11,17.6 L 11,20.3 M 1.7,11 L 4.4,11 M 17.6,11 L 20.3,11 M 4.4,4.4 L 6.3,6.3 M 15.7,15.7 L 17.6,17.6 M 4.4,17.6 L 6.3,15.7 M 15.7,6.3 L 17.6,4.4",
+    "dark": "M 13.7,3.2 C 7.1,1.4 2.6,6.1 3.3,11.8 C 4,17.4 10.4,21 15.5,18.1 C 17.3,17.1 18.6,15.6 19.3,13.7 C 15.1,15.4 10.8,12.5 10.8,8.5 C 10.8,6.3 12,4.4 13.7,3.2 Z",
+    "system": "M 3,4 H 19 V 15 H 3 Z M 11,15 V 19 M 7,19 H 15",
+    "chevron": "M 7,9 L 11,13 L 15,9"
+  },
+  "labels": {
+    "en": {
+      "label": "Appearance",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "de": {
+      "label": "Darstellung",
+      "system": "System",
+      "light": "Hell",
+      "dark": "Dunkel"
+    },
+    "fr": {
+      "label": "Apparence",
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre"
+    },
+    "es": {
+      "label": "Apariencia",
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
+    "it": {
+      "label": "Aspetto",
+      "system": "Sistema",
+      "light": "Chiaro",
+      "dark": "Scuro"
+    },
+    "zh-Hans": {
+      "label": "外观",
+      "system": "跟随系统",
+      "light": "浅色",
+      "dark": "深色"
+    },
+    "zh-Hant": {
+      "label": "外觀",
+      "system": "跟隨系統",
+      "light": "淺色",
+      "dark": "深色"
+    },
+    "ja": {
+      "label": "外観",
+      "system": "システム設定に従う",
+      "light": "ライト",
+      "dark": "ダーク"
+    },
+    "ko": {
+      "label": "화면 모드",
+      "system": "시스템 설정 따르기",
+      "light": "라이트",
+      "dark": "다크"
+    },
+    "ar": {
+      "label": "المظهر",
+      "system": "إعداد النظام",
+      "light": "فاتح",
+      "dark": "داكن"
+    },
+    "pt-PT": {
+      "label": "Aspeto",
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Escuro"
+    },
+    "pt-BR": {
+      "label": "Aparência",
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Escuro"
+    },
+    "vi": {
+      "label": "Giao diện",
+      "system": "Hệ thống",
+      "light": "Sáng",
+      "dark": "Tối"
+    },
+    "id": {
+      "label": "Tampilan",
+      "system": "Sistem",
+      "light": "Terang",
+      "dark": "Gelap"
+    },
+    "ru": {
+      "label": "Оформление",
+      "system": "Системная тема",
+      "light": "Светлая",
+      "dark": "Тёмная"
+    },
+    "tr": {
+      "label": "Görünüm",
+      "system": "Sistem",
+      "light": "Açık",
+      "dark": "Koyu"
+    },
+    "ro": {
+      "label": "Aspect",
+      "system": "Sistem",
+      "light": "Luminos",
+      "dark": "Întunecat"
+    },
+    "fa": {
+      "label": "ظاهر",
+      "system": "تنظیمات سیستم",
+      "light": "روشن",
+      "dark": "تیره"
+    },
+    "pl": {
+      "label": "Wygląd",
+      "system": "Systemowy",
+      "light": "Jasny",
+      "dark": "Ciemny"
+    },
+    "el": {
+      "label": "Εμφάνιση",
+      "system": "Σύστημα",
+      "light": "Φωτεινή",
+      "dark": "Σκούρα"
+    },
+    "hi": {
+      "label": "दिखावट",
+      "system": "सिस्टम के अनुसार",
+      "light": "हल्का",
+      "dark": "गहरा"
+    },
+    "uk": {
+      "label": "Оформлення",
+      "system": "Системна тема",
+      "light": "Світла",
+      "dark": "Темна"
+    },
+    "hu": {
+      "label": "Megjelenés",
+      "system": "Rendszerbeállítás",
+      "light": "Világos",
+      "dark": "Sötét"
+    },
+    "cs": {
+      "label": "Vzhled",
+      "system": "Podle systému",
+      "light": "Světlý",
+      "dark": "Tmavý"
+    },
+    "th": {
+      "label": "ลักษณะหน้าจอ",
+      "system": "ตามระบบ",
+      "light": "สว่าง",
+      "dark": "มืด"
+    },
+    "nl": {
+      "label": "Weergave",
+      "system": "Systeem",
+      "light": "Licht",
+      "dark": "Donker"
+    },
+    "nb": {
+      "label": "Utseende",
+      "system": "System",
+      "light": "Lyst",
+      "dark": "Mørkt"
+    },
+    "sv": {
+      "label": "Utseende",
+      "system": "System",
+      "light": "Ljust",
+      "dark": "Mörkt"
+    },
+    "sr": {
+      "label": "Изглед",
+      "system": "Према систему",
+      "light": "Светла тема",
+      "dark": "Тамна тема"
+    },
+    "sr-Latn": {
+      "label": "Izgled",
+      "system": "Prema sistemu",
+      "light": "Svetla tema",
+      "dark": "Tamna tema"
+    },
+    "bg": {
+      "label": "Изглед",
+      "system": "Системна настройка",
+      "light": "Светъл",
+      "dark": "Тъмен"
+    }
+  }
+}

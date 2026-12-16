@@ -1,9 +1,16 @@
+import { createAppearancePicker } from './appearance.mjs';
+
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
 const api = window.converter;
 const setup = await api.bootstrap();
 let state = setup.state;
 let strings = setup.locales.find(entry => entry.id === setup.locale);
-let theme = 'Dark';
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+const appearancePicker = createAppearancePicker(ui.appearance, setup.appearance, setup.theme, mode => {
+  applyTheme();
+  void api.theme(mode);
+});
+systemTheme.addEventListener('change', applyTheme);
 let dropFailed = false;
 let lastTable;
 const selected = new Set();
@@ -105,14 +112,13 @@ function render() {
 }
 
 function applyTheme() {
+  const mode = appearancePicker.mode;
+  const dark = mode === 'dark' || (mode === 'system' && systemTheme.matches);
+  const theme = dark ? 'Dark' : 'Light';
   for (const [name, color] of Object.entries(setup.themes[theme])) {
     document.documentElement.style.setProperty('--' + name, color);
   }
   document.documentElement.style.colorScheme = theme.toLowerCase();
-  const label = theme === 'Dark' ? strings.useLight : strings.useDark;
-  ui.theme.title = label;
-  ui.theme.setAttribute('aria-label', label);
-  ui['theme-icon'].textContent = theme === 'Dark' ? '☼' : '☾';
 }
 
 function applyLanguage() {
@@ -129,7 +135,7 @@ function applyLanguage() {
   ui['detail-heading'].textContent = strings.detail;
   ui['diagnostic-title'].textContent = strings.errorDetails;
   ui['close-diagnostic'].textContent = strings.close;
-  applyTheme();
+  appearancePicker.updateLabels(setup.appearance.labels[strings.id]);
   render();
 }
 
@@ -144,10 +150,6 @@ ui.language.addEventListener('change', () => {
   strings = setup.locales.find(entry => entry.id === ui.language.value);
   void api.language(strings.id);
   applyLanguage();
-});
-ui.theme.addEventListener('click', () => {
-  theme = theme === 'Dark' ? 'Light' : 'Dark';
-  applyTheme();
 });
 ui.add.addEventListener('click', () => api.add());
 ui.browse.addEventListener('click', () => api.browse());
@@ -235,4 +237,5 @@ api.onChange(next => {
   render();
   if (runChanged) describeDropRegion();
 });
+applyTheme();
 applyLanguage();

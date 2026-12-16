@@ -21,7 +21,7 @@ The app remembers the last save folder and CPF files still marked **Queued** in 
 
 While conversion is running, **Skip file** stops the current file and starts the next one. The red **Cancel** button stops the current file and the rest of the batch. Completed outputs stay in place.
 
-On first launch the app uses the Windows display language if supported, or English otherwise. The app remembers the language you select. Original pack and item names are preserved. Use the sun or moon button to switch between light and dark modes.
+On first launch the app uses the Windows display language if supported, or English otherwise. The app remembers the language you select. Original pack and item names are preserved. Open the appearance icon to choose **System**, **Light**, or **Dark**. The app remembers your choice.
 
 The converter validates supported CPF and PPF structures and waveform links. Successful conversion is followed by separate YEM import and target-keyboard compatibility checks. Format observations and sample coverage are recorded in the [format notes](docs/format-notes.md).
 
@@ -29,7 +29,7 @@ The converter validates supported CPF and PPF structures and waveform links. Suc
 
 Extract the Universal ZIP to an APFS volume and open **CPF to PPF Converter.app**. The bundle includes native `x86_64` and `arm64` slices and runs offline. Select **Add CPF files**, choose a **Save folder**, then select **Convert** to write a validated `.ppf` for each successful input. The Mac app stores the last save folder and queued paths in its Application Support folder.
 
-On first launch the app uses the first supported language in your macOS preferred languages, with English as a fallback. It remembers the language you select in the app.
+On first launch the app uses the first supported language in your macOS preferred languages, with English as a fallback. It remembers the language you select in the app. The appearance icon opens the **System**, **Light**, and **Dark** modes.
 
 The local build uses an ad-hoc signature for testing.
 
@@ -41,9 +41,9 @@ Open the repository’s GitHub Pages site once it has been published. Add or dro
 
 The web app keeps a local copy of each CPF in the current browser profile so the list survives reloading or closing the browser. Files reopen as **Queued**. Use **Remove** beside a file or **Clear file list** to delete the saved copies. Saved PPF downloads stay on your device. Clearing the site’s browser data also clears the list.
 
-Use **Appearance** to choose **System**, **Light**, or **Dark**. The web app uses the desktop color palette. System mode follows the operating system's appearance as reported by your browser. The browser remembers your selection.
+Open the appearance icon to choose **System**, **Light**, or **Dark**. Hover over a mode icon to see its name. The web app uses the desktop color palette. System mode follows the operating system's appearance as reported by your browser. The browser remembers your selection.
 
-You can drop extracted CPF files directly into the browser. If Bandizip supplies a promised archive entry that your browser cannot expose as a file, extract the CPF first and then drop or select it.
+You can drop extracted CPF files directly into the browser. Direct drops from Bandizip archive entries have been reported to work in Chrome and Edge on Windows and in Safari on macOS. If the drop does not reach the web app in Chrome or Edge on macOS, extract the CPF first and then drop or select it.
 
 The web interface supports the same 30 languages listed below. It uses the first supported language from the browser’s preferences and remembers a manual choice.
 
@@ -110,7 +110,7 @@ open "$mac_work/CPF to PPF Converter.app"
 
 ## Versions
 
-Release notes are available in [English](CHANGELOG.md) and [Korean](CHANGELOG.ko.md). The web app uses `web/VERSION`. The desktop packages use the root `VERSION`. Web 1.0.7 ships through GitHub Pages alongside the existing Windows and Mac 1.0.6 release. The earlier 1.1.0 desktop build is recorded as 1.0.1.
+Release notes are available in [English](CHANGELOG.md) and [Korean](CHANGELOG.ko.md). The web app uses `web/VERSION`. The desktop packages use the root `VERSION`. Version 1.0.7 covers Windows, macOS, and the web app. The earlier 1.1.0 desktop build is recorded as 1.0.1.
 
 ## License
 

@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('converter', {
   bootstrap: () => ipcRenderer.invoke('app:bootstrap'),
   language: id => ipcRenderer.invoke('app:language', id),
+  theme: mode => ipcRenderer.invoke('app:theme', mode),
   add: () => ipcRenderer.invoke('queue:choose-input'),
   drop: async files => {
     const entries = [];
