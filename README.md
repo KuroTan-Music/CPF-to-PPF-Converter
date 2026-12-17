@@ -1,10 +1,21 @@
-﻿# CPF to PPF Converter
+# CPF to PPF Converter
 
 An open-source utility for converting Yamaha CPF expansion packs to PPF on Windows, macOS, and the web.
 
 [Download the desktop apps](https://github.com/KuroTan-Music/CPF-to-PPF-Converter/releases) · [Open the web converter](https://kurotan-music.github.io/CPF-to-PPF-Converter/)
 
 This project is open source so musicians and developers can inspect how a CPF becomes a PPF and reproduce the process. The [format notes](docs/format-notes.md) explain how the converter reads protected CPF chunks, rebuilds PPF items, and validates the result. The [conversion entry point](src/convert.mjs) follows the same steps in code.
+
+## ❤️ Support Development
+CPF to PPF Converter is a free and open-source project developed and maintained by KuroTan.
+
+If you find this software helpful, please consider making a voluntary donation. Your support helps cover development costs, including software subscriptions and AI-assisted development tools, and supports future improvements.
+
+All features are freely available to everyone. Donations are entirely optional.
+
+[Donate via PayPal](https://paypal.me/kurotandonate)
+
+Thank you for your support!
 
 ## Run on Windows
 
