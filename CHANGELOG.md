@@ -2,7 +2,16 @@
 
 [한국어](CHANGELOG.ko.md)
 
-Changes in CPF to PPF Converter versions 1.0.0 through 1.0.8.
+Changes in CPF to PPF Converter versions 1.0.0 through 1.0.9.
+
+## 1.0.9
+
+- Windows, macOS, and the web now convert protected CPI pack installation files to PPI pack installation files. Select or drop `.cpi` files beside `.cpf` files; each CPI produces a `.ppi` with the same base name.
+- The PPI keeps the model (`XMDL`), text encoding (`XCCC`) and pack ID (`XPID`) from the CPI and preserves the `VWDL`, `VWST`, `VPRS` and `PACK` sections byte for byte. Against a PPI saved by Yamaha Expansion Manager 2.12.1 from the same pack, the result is identical except for that retained pack ID.
+- Multi-pack CPIs with several `PACK` sections convert to one PPI carrying every pack in order. Pack-level fields such as `EEXT` (`cpf`) are preserved, and the result reports the combined pack titles with the total item count.
+- Conversion results, output collision prompts, skip, cancel, retry, queue restore and downloads work for `.ppi` outputs as they do for `.ppf`.
+- Protected CPI files that use other layouts or cannot be decoded are rejected with an error and leave existing outputs in place. Keyboard installation could not be tested in this release.
+- Updated the app labels and all 30 languages for CPF or CPI input.
 
 ## 1.0.8
 

@@ -5,8 +5,11 @@ import { join, basename } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import { Conversions, startWorker } from '../mac/conversions.mjs';
+import { validatePpi } from '../src/cpi.mjs';
+import { validatePpf } from '../src/ppf.mjs';
 import { selectLocale } from '../mac/locales.mjs';
 import { forgetDroppedFiles, promisedInputs, receiveDroppedFiles } from '../mac/drop-files.mjs';
+import { buildCpi, packPayload } from './synthetic-cpi.mjs';
 import { syntheticCpf } from './synthetic-cpf.mjs';
 
 async function until(check) {
@@ -44,6 +47,41 @@ test('Mac chooses the first supported system language unless a saved choice exis
       assert.ok(locale[key].trim(), locale.id + '.' + key);
       assert.deepEqual(placeholders(locale[key]), placeholders(value), locale.id + '.' + key);
     }
+  }
+});
+
+test('Mac converts mixed CPF and CPI queues and writes PPI for CPI inputs', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'cpi-mac-'));
+  const destination = join(directory, 'output');
+  await mkdir(destination);
+  const cpfPath = join(directory, 'My Styles.cpf');
+  const cpiPath = join(directory, 'My Install.CPI');
+  const ignoredPath = join(directory, 'already.ppi');
+  const cpiBytes = buildCpi({
+    model: 'PSR-SX920', xpid: Buffer.from('89abcdef', 'hex'),
+    sections: [{ tag: 'PACK', data: packPayload('Mac Install', [['Lead', 'vce', Buffer.concat([Buffer.alloc(400), Buffer.from('tone')])], ['Style', 'sty', Buffer.alloc(300, 5)]]) }],
+  }).bytes;
+  await writeFile(cpfPath, syntheticCpf('Mac Styles').bytes);
+  await writeFile(cpiPath, cpiBytes);
+  const queue = new Conversions({ settingsPath: join(directory, 'settings.json'), onUpdate() {}, chooseConflict() { throw new Error('Unexpected conflict.'); } });
+  try {
+    await queue.setDestination(destination);
+    queue.add([cpfPath, ignoredPath, cpiPath]);
+    assert.deepEqual(queue.snapshot().rows.map(row => row.name), ['My Styles.cpf', 'My Install.CPI']);
+    queue.start();
+    await queue.run.done;
+    assert.equal(queue.lastBatch.success, 2);
+    assert.deepEqual(queue.snapshot().rows.map(row => [row.code, row.outputName, row.title, row.items]), [
+      ['converted', 'My Styles.ppf', 'Mac Styles', 2],
+      ['converted', 'My Install.ppi', 'Mac Install', 2],
+    ]);
+    assert.deepEqual((await readdir(destination)).sort(), ['My Install.ppi', 'My Styles.ppf']);
+    const ppi = await readFile(join(destination, 'My Install.ppi'));
+    assert.deepEqual(validatePpi(ppi), { title: 'Mac Install', items: 2, counts: { vce: 1, sty: 1 }, waveSizeWarnings: 0 });
+    assert.equal(ppi.subarray(52, 56).toString('hex'), '89abcdef');
+  } finally {
+    await queue.close();
+    await rm(directory, { recursive: true, force: true });
   }
 });
 

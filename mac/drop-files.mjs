@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 
-const isCpf = name => typeof name === 'string' && /\.cpf$/i.test(name);
+const isCpf = name => typeof name === 'string' && /\.(cpf|cpi)$/i.test(name);
 const temporaryRoots = [tmpdir(), '/private/tmp', '/private/var/folders'];
 
 // Some archive apps acknowledge the promise before creating the file. Wait for

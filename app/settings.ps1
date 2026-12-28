@@ -15,7 +15,7 @@ function Read-ConverterSettings {
             }
             $settings.QueuedFiles = @(foreach ($file in $stored.queuedFiles) {
                 if ($file -is [string] -and $file.IndexOfAny($invalidChars) -eq -1 -and
-                    [IO.Path]::IsPathRooted($file) -and [IO.Path]::GetExtension($file) -ieq '.cpf') {
+                    [IO.Path]::IsPathRooted($file) -and [IO.Path]::GetExtension($file) -in @('.cpf', '.cpi')) {
                     $file
                 }
             })

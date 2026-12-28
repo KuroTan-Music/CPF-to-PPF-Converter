@@ -317,7 +317,8 @@ function Set-RowResult {
         $Row['Status'] = if ($Code -eq 'warning') { $language.warning } else { $language.success }
         $description = $language.itemSummary -f $Row['PackTitle'], $Row['Count']
         if ($Code -eq 'warning') { $description += '  ' + ($language.warningDetail -f $Row['Warnings']) }
-        $originalName = [IO.Path]::GetFileNameWithoutExtension($Row['Name']) + '.ppf'
+        $extension = if ([IO.Path]::GetExtension($Row['Name']) -ieq '.cpi') { '.ppi' } else { '.ppf' }
+        $originalName = [IO.Path]::GetFileNameWithoutExtension($Row['Name']) + $extension
         if ($Row['OutputName'] -cne $originalName) { $description += '  |  ' + $Row['OutputName'] }
         $Row['Detail'] = $description
     } elseif ($Code -eq 'skippedCurrent') {
@@ -380,7 +381,7 @@ function Add-PackFiles {
 
     $previousCount = $table.Rows.Count
     foreach ($path in $Paths) {
-        if ([IO.Path]::GetExtension($path) -ine '.cpf' -or $table.Rows.Where({ $_['Path'] -ieq $path }).Count -gt 0) { continue }
+        if ([IO.Path]::GetExtension($path) -notin @('.cpf', '.cpi') -or $table.Rows.Where({ $_['Path'] -ieq $path }).Count -gt 0) { continue }
         $row = $table.NewRow()
         $row['Name'] = [IO.Path]::GetFileName($path)
         $row['Path'] = $path
@@ -575,7 +576,7 @@ $script:lastRowScroll = [DateTime]::MinValue
 $view.Add.Add_Click({
     $dialog = New-Object Microsoft.Win32.OpenFileDialog
     $dialog.Title = $script:locale.add
-    $dialog.Filter = $script:locale.chooseFiles + ' (*.cpf)|*.cpf'
+    $dialog.Filter = $script:locale.chooseFiles + ' (*.cpf;*.cpi)|*.cpf;*.cpi'
     $dialog.Multiselect = $true
     $dialog.CheckFileExists = $true
     if ($dialog.ShowDialog($window)) { Add-PackFiles $dialog.FileNames }
@@ -633,7 +634,7 @@ $view.Files.Add_PreviewDrop({
     if ($data.GetDataPresent([Windows.DataFormats]::FileDrop, $false)) {
         try {
             foreach ($source in @($data.GetData([Windows.DataFormats]::FileDrop, $false))) {
-                if ($source -isnot [string] -or [IO.Path]::GetExtension($source) -ine '.cpf' -or -not [IO.File]::Exists($source)) { continue }
+                if ($source -isnot [string] -or [IO.Path]::GetExtension($source) -notin @('.cpf', '.cpi') -or -not [IO.File]::Exists($source)) { continue }
                 $source = [IO.Path]::GetFullPath($source)
                 if ($source.StartsWith($temporary, [StringComparison]::OrdinalIgnoreCase)) {
                     $folder = Join-Path $importFolder ([guid]::NewGuid().ToString('N'))

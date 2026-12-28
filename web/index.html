@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="color-scheme" content="dark light">
-  <meta name="description" content="Convert Yamaha CPF expansion packs to PPF in your browser.">
+  <meta name="description" content="Convert Yamaha CPF packs to PPF and CPI install packs to PPI in your browser.">
   <title>CPF to PPF Converter</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./themes.css">
@@ -25,19 +25,19 @@
         <select id="language" aria-label="Language"></select>
       </div>
     </header>
-    <p id="privacy">Your browser converts the files on this device. CPF and PPF files stay on your device.</p>
+    <p id="privacy">Your browser converts CPF and CPI files on this device. Your files stay on your device.</p>
     <section class="workspace" aria-labelledby="queue-heading">
       <div class="drop" id="drop">
-        <label class="button" for="input" id="add">Add CPF files</label>
-        <input type="file" id="input" accept=".cpf" multiple disabled>
-        <span id="drop-hint">or drop CPF files here</span>
+        <label class="button" for="input" id="add">Add CPF or CPI files</label>
+        <input type="file" id="input" accept=".cpf,.cpi" multiple disabled>
+        <span id="drop-hint">or drop CPF or CPI files here</span>
       </div>
       <div class="queue">
         <div class="queue-header">
           <h2 id="queue-heading">File list</h2>
           <button id="clear" type="button" disabled>Clear file list</button>
         </div>
-        <p id="empty">No CPF files selected.</p>
+        <p id="empty">No CPF or CPI files selected.</p>
         <ul id="files"></ul>
         <p id="status" role="status"></p>
         <p id="storage-status" role="status"></p>
@@ -49,7 +49,7 @@
         </div>
       </div>
     </section>
-    <noscript>Enable JavaScript to convert CPF files. CPF를 변환하려면 JavaScript를 활성화해 주세요.</noscript>
+    <noscript>Enable JavaScript to convert CPF and CPI files.</noscript>
     <footer id="credit">Made by KuroTan</footer>
   </main>
   <dialog id="diagnostics" aria-labelledby="diagnostics-title">

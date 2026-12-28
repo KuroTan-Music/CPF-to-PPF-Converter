@@ -135,7 +135,7 @@ async function openWindow(show, filePromisesAddon) {
     if (queue.run) return;
     const result = await dialog.showOpenDialog(window, {
       title: locale.add, buttonLabel: locale.add, properties: ['openFile', 'multiSelections'],
-      filters: [{ name: locale.chooseFiles, extensions: ['cpf'] }],
+      filters: [{ name: locale.chooseFiles, extensions: ['cpf', 'cpi'] }],
     });
     if (!result.canceled) queue.add(result.filePaths);
   });

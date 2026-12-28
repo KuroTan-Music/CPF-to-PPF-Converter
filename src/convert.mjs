@@ -1,3 +1,4 @@
+import { convertCpi } from './cpi.mjs';
 import { readCpf } from './cpf.mjs';
 import { align, writeChunk } from './chunks.mjs';
 import { validatePpf } from './ppf.mjs';
@@ -19,3 +20,32 @@ export function convertCpf(bytes) {
 
   return { ppf, summary: validatePpf(ppf) };
 }
+
+const formats = new Map([
+  ['.cpf', { convert: convertCpf, input: 'ppf', output: '.ppf' }],
+  ['.cpi', { convert: convertCpi, input: 'ppi', output: '.ppi' }],
+]);
+
+export function extensionOf(name) {
+  const match = /\.[^./\\]+$/.exec(String(name));
+  return match ? match[0].toLowerCase() : '';
+}
+
+export function isSupportedExtension(name) {
+  return formats.has(extensionOf(name));
+}
+
+export function outputExtensionFor(name) {
+  const format = formats.get(extensionOf(name));
+  if (!format) throw new Error('Unsupported input format: ' + name);
+  return format.output;
+}
+
+export function convertPack(bytes, name) {
+  const format = formats.get(extensionOf(name));
+  if (!format) throw new Error('Unsupported input format: ' + name);
+  const result = format.convert(bytes);
+  return { output: result[format.input], summary: result.summary, extension: format.output };
+}
+
+export { convertCpi };

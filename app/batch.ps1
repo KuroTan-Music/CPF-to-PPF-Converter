@@ -5,9 +5,10 @@ function New-ConversionResult {
 
 function Start-PackConversion {
     param([string]$Node, [string]$Worker, [string]$InputFile, [string]$Destination)
-    $target = Join-Path $Destination ([IO.Path]::GetFileNameWithoutExtension($InputFile) + '.ppf')
+    $extension = if ([IO.Path]::GetExtension($InputFile) -ieq '.cpi') { '.ppi' } else { '.ppf' }
+    $target = Join-Path $Destination ([IO.Path]::GetFileNameWithoutExtension($InputFile) + $extension)
 
-    $pending = Join-Path $Destination ('.' + [guid]::NewGuid().ToString('N') + '.ppf.part')
+    $pending = Join-Path $Destination ('.' + [guid]::NewGuid().ToString('N') + $extension + '.part')
     $process = New-Object Diagnostics.Process
     $process.StartInfo.FileName = $Node
     # These are complete Windows file paths. They cannot contain quotes or end in a separator.
@@ -59,9 +60,10 @@ function Publish-PackOutput {
         'numbered' {
             $folder = [IO.Path]::GetDirectoryName($target)
             $stem = [IO.Path]::GetFileNameWithoutExtension($target)
+            $extension = [IO.Path]::GetExtension($target)
             for ($index = 1; ; $index++) {
                 $number = $index.ToString([Globalization.CultureInfo]::InvariantCulture)
-                $candidate = Join-Path $folder "$stem ($number).ppf"
+                $candidate = Join-Path $folder "$stem ($number)$extension"
                 try {
                     [IO.File]::Move($Job.Pending, $candidate)
                     return $candidate

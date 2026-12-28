@@ -194,7 +194,7 @@ async function restoreQueue() {
 
 async function addFiles(files) {
   if (batch || updatingQueue) return;
-  const inputs = files.filter(file => /\.cpf$/i.test(file.name));
+  const inputs = files.filter(file => /\.(cpf|cpi)$/i.test(file.name));
   if (!inputs.length) {
     notice = { key: 'cpfOnly', values: [] };
     updateControls();
@@ -288,7 +288,7 @@ function start(retry = false) {
   }
   function dispatch(file) {
     try {
-      run.worker.postMessage(file);
+      run.worker.postMessage({ file, name: file.name });
     } catch (error) {
       workerFailed(error.message);
     }
@@ -308,7 +308,7 @@ function start(retry = false) {
         row.code = data.summary.waveSizeWarnings ? 'warning' : 'success';
         const output = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
         row.download.href = URL.createObjectURL(new Blob([output], { type: 'application/octet-stream' }));
-        row.download.download = row.file.name.slice(0, -4) + '.ppf';
+        row.download.download = row.file.name.slice(0, -4) + data.extension;
         row.download.hidden = false;
         run.success++;
       } else {

@@ -21,7 +21,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --prefix web
-      - run: node --test test/convert.test.mjs
+      - run: node --test test/convert.test.mjs test/cpi.test.mjs
       - run: npm test --prefix web
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

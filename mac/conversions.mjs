@@ -6,7 +6,8 @@ import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path
 import { fileURLToPath } from 'node:url';
 
 const workerFile = fileURLToPath(new URL('../src/worker.mjs', import.meta.url));
-const isCpf = path => typeof path === 'string' && isAbsolute(path) && extname(path).toLowerCase() === '.cpf';
+const isInput = path => typeof path === 'string' && isAbsolute(path) && ['.cpf', '.cpi'].includes(extname(path).toLowerCase());
+const outputExtension = path => extname(path).toLowerCase() === '.cpi' ? '.ppi' : '.ppf';
 const failures = new Set(['read', 'invalidPack', 'worker', 'write']);
 
 export function startWorker(input, stagingPath) {
@@ -124,7 +125,7 @@ export class Conversions {
     const known = new Set(this.rows.map(row => row.path));
     let changed = false;
     for (const input of paths) {
-      if (!isCpf(input)) continue;
+      if (!isInput(input)) continue;
       const path = resolve(input);
       if (known.has(path)) continue;
       known.add(path);
@@ -245,8 +246,9 @@ export class Conversions {
         if (run.request) break;
 
         const stem = basename(row.path, extname(row.path));
-        const staged = join(this.destination, '.' + randomUUID() + '.ppf.part');
-        const preferred = join(this.destination, stem + '.ppf');
+        const extension = outputExtension(row.path);
+        const staged = join(this.destination, '.' + randomUUID() + extension + '.part');
+        const preferred = join(this.destination, stem + extension);
         try {
           run.worker = this.makeWorker(row.path, staged);
           this.update();
@@ -267,7 +269,7 @@ export class Conversions {
           }
           run.phase = 'saving';
           this.update();
-          const output = await this.publish(staged, preferred, stem, run);
+          const output = await this.publish(staged, preferred, stem, extension, run);
           if (output) {
             run.success++;
             row.code = result.warnings > 0 ? 'warning' : 'converted';
@@ -300,7 +302,7 @@ export class Conversions {
     }
   }
 
-  async publish(staged, preferred, stem, run) {
+  async publish(staged, preferred, stem, extension, run) {
     try {
       await saveWithoutReplacing(staged, preferred);
       return preferred;
@@ -318,7 +320,7 @@ export class Conversions {
       }
       if (choice === 'numbered') {
         for (let number = 1; !run.request; number++) {
-          const output = join(this.destination, stem + ' (' + number + ').ppf');
+          const output = join(this.destination, stem + ' (' + number + ')' + extension);
           try {
             await saveWithoutReplacing(staged, output);
             return output;

@@ -1,10 +1,14 @@
 *.[cC][pP][fF]
 *.[cC][pP][iI]
+*.[cC][qQ][iI]
 *.[pP][pP][fF]
+*.[pP][pP][iI]
+*.[pP][qQ][iI]
 *.[nN]27
 
-# Partial PPF output from an interrupted conversion
+# Partial PPF or PPI output from an interrupted conversion
 *.[pP][pP][fF].[pP][aA][rR][tT]
+*.[pP][pP][iI].[pP][aA][rR][tT]
 
 /dist/
 /runtime/

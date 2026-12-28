@@ -31,7 +31,8 @@ function describe(row) {
   if (row.code === 'converted' || row.code === 'warning') {
     const summary = [format(strings.itemSummary, row.title, row.items)];
     if (row.code === 'warning') summary.push(format(strings.warningDetail, row.warnings));
-    if (row.outputName !== row.name.slice(0, -4) + '.ppf') summary.push(row.outputName);
+    const expectedOutput = row.name.slice(0, -4) + (/\.cpi$/i.test(row.name) ? '.ppi' : '.ppf');
+    if (row.outputName !== expectedOutput) summary.push(row.outputName);
     return summary.join(' · ');
   }
   return '';
@@ -250,7 +251,7 @@ fileList.addEventListener('drop', async event => {
     if (row) await api.move(paths, row.dataset.path, after);
     return;
   }
-  const files = [...event.dataTransfer.files].filter(file => /\.cpf$/i.test(file.name));
+  const files = [...event.dataTransfer.files].filter(file => /\.(cpf|cpi)$/i.test(file.name));
   if (files.length === 0) return;
   try {
     dropFailed = !(await api.drop(files));

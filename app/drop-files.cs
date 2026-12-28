@@ -49,8 +49,10 @@ public static class DroppedCpfFiles
                     if ((Marshal.ReadInt32(entry, 36) & DirectoryAttribute) != 0) continue;
                     IntPtr nameData = IntPtr.Add(entry, DescriptorNameOffset);
                     string name = (unicode ? Marshal.PtrToStringUni(nameData, 260) : Marshal.PtrToStringAnsi(nameData, 260)).Split('\0')[0];
+                    string extension = Path.GetExtension(name);
                     if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
-                        !String.Equals(Path.GetExtension(name), ".cpf", StringComparison.OrdinalIgnoreCase)) continue;
+                        !(String.Equals(extension, ".cpf", StringComparison.OrdinalIgnoreCase) ||
+                          String.Equals(extension, ".cpi", StringComparison.OrdinalIgnoreCase))) continue;
                     long size = (Marshal.ReadInt32(entry) & FileSizeFlag) == 0 ? -1 :
                         ((long)(uint)Marshal.ReadInt32(entry, 64) << 32) | (uint)Marshal.ReadInt32(entry, 68);
                     files.Add(ExtractFile(source, index, folder, name, size));

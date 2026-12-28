@@ -40,9 +40,9 @@ try {
         $projectFiles = @(
             'Start.cmd', 'README.md', 'CHANGELOG.md', 'CHANGELOG.ko.md', 'LICENSE', 'VERSION', 'build-portable.ps1',
             'app\main.ps1', 'app\batch.ps1', 'app\settings.ps1', 'app\drop-files.cs', 'app\window.xaml', 'app\conflict.xaml', 'app\locales.json', 'app\themes.json', 'app\appearance.json',
-            'src\worker.mjs', 'src\convert.mjs', 'src\cpf.mjs', 'src\cpf-pattern.mjs',
+            'src\worker.mjs', 'src\convert.mjs', 'src\cpf.mjs', 'src\cpf-pattern.mjs', 'src\cpi.mjs',
             'src\ppf.mjs', 'src\chunks.mjs', 'src\png.mjs',
-            'test\convert.test.mjs', 'test\synthetic-cpf.mjs',
+            'test\convert.test.mjs', 'test\cpi.test.mjs', 'test\synthetic-cpf.mjs', 'test\synthetic-cpi.mjs',
             'test\make-fixtures.mjs', 'test\windows-smoke.ps1', 'docs\format-notes.md'
         )
         foreach ($file in $projectFiles) {
